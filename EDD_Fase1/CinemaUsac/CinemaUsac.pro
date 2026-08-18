@@ -8,16 +8,22 @@ CONFIG += c++17
 
 SOURCES += \
     arbolbst.cpp \
+    listasolicitudes.cpp \
     main.cpp \
     mainwindow.cpp \
     nodobst.cpp \
-    pelicula.cpp
+    nodosolicitud.cpp \
+    pelicula.cpp \
+    solicitud.cpp
 
 HEADERS += \
     arbolbst.h \
+    listasolicitudes.h \
     mainwindow.h \
     nodobst.h \
-    pelicula.h
+    nodosolicitud.h \
+    pelicula.h \
+    solicitud.h
 
 FORMS += \
     mainwindow.ui
