@@ -7,6 +7,8 @@ CONFIG += c++17
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    ../Vistas/paneladmin.cpp \
+    ../Vistas/panelcliente.cpp \
     ../Vistas/panellogin.cpp \
     Estructuras/listabeneficios.cpp \
     Estructuras/listapromociones.cpp \
@@ -26,6 +28,8 @@ SOURCES += \
     Estructuras/listasolicitudes.cpp
 
 HEADERS += \
+    ../Vistas/paneladmin.h \
+    ../Vistas/panelcliente.h \
     ../Vistas/panellogin.h \
     Estructuras/listabeneficios.h \
     Estructuras/listapromociones.h \
@@ -44,6 +48,8 @@ HEADERS += \
     Estructuras/listasolicitudes.h
 
 FORMS += \
+    ../Vistas/paneladmin.ui \
+    ../Vistas/panelcliente.ui \
     ../Vistas/panellogin.ui \
     mainwindow.ui
 
@@ -51,3 +57,9 @@ FORMS += \
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
+
+# Rutas de inclusion para que el compilador encuentre todos los .h
+INCLUDEPATH += $$PWD
+INCLUDEPATH += $$PWD/../Vistas
+INCLUDEPATH += $$PWD/Modelos
+INCLUDEPATH += $$PWD/Estructuras

@@ -2,22 +2,37 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QStackedWidget>
+
+// Incluimos nuestras vistas de forma directa
+#include "panellogin.h"
+#include "paneladmin.h"
+#include "panelcliente.h"
 
 QT_BEGIN_NAMESPACE
-namespace Ui {
-class MainWindow;
-}
+namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
-class MainWindow : public QMainWindow
-{
+class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
-    ~MainWindow() override;
+    MainWindow(QWidget *parent = nullptr);
+    ~MainWindow();
+
+    // Función que escucha la señal del login
+public slots:
+    void cambiarVista(int rol);
 
 private:
     Ui::MainWindow *ui;
+
+    // Nuestro enrutador profesional
+    QStackedWidget *enrutador;
+
+    // Instancias de nuestras pantallas
+    PanelLogin *vistaLogin;
+    PanelAdmin *vistaAdmin;
+    PanelCliente *vistaCliente;
 };
 #endif // MAINWINDOW_H
