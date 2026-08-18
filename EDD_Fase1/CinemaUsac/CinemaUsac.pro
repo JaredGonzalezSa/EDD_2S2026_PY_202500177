@@ -9,7 +9,9 @@ CONFIG += c++17
 SOURCES += \
     Estructuras/listabeneficios.cpp \
     Estructuras/listapromociones.cpp \
+    Estructuras/matrizdispersa.cpp \
     Estructuras/nodobeneficio.cpp \
+    Estructuras/nodomatriz.cpp \
     Estructuras/nodopromocion.cpp \
     Modelos/beneficio.cpp \
     Modelos/promocion.cpp \
@@ -25,7 +27,9 @@ SOURCES += \
 HEADERS += \
     Estructuras/listabeneficios.h \
     Estructuras/listapromociones.h \
+    Estructuras/matrizdispersa.h \
     Estructuras/nodobeneficio.h \
+    Estructuras/nodomatriz.h \
     Estructuras/nodopromocion.h \
     Modelos/beneficio.h \
     Modelos/promocion.h \
