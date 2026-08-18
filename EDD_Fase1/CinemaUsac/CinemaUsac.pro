@@ -7,6 +7,7 @@ CONFIG += c++17
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    ../Vistas/panellogin.cpp \
     Estructuras/listabeneficios.cpp \
     Estructuras/listapromociones.cpp \
     Estructuras/matrizdispersa.cpp \
@@ -25,6 +26,7 @@ SOURCES += \
     Estructuras/listasolicitudes.cpp
 
 HEADERS += \
+    ../Vistas/panellogin.h \
     Estructuras/listabeneficios.h \
     Estructuras/listapromociones.h \
     Estructuras/matrizdispersa.h \
@@ -42,6 +44,7 @@ HEADERS += \
     Estructuras/listasolicitudes.h
 
 FORMS += \
+    ../Vistas/panellogin.ui \
     mainwindow.ui
 
 # Default rules for deployment.
