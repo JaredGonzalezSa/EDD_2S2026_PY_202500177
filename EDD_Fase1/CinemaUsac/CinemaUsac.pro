@@ -7,23 +7,35 @@ CONFIG += c++17
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
-    arbolbst.cpp \
-    listasolicitudes.cpp \
+    Estructuras/listabeneficios.cpp \
+    Estructuras/listapromociones.cpp \
+    Estructuras/nodobeneficio.cpp \
+    Estructuras/nodopromocion.cpp \
+    Modelos/beneficio.cpp \
+    Modelos/promocion.cpp \
     main.cpp \
     mainwindow.cpp \
-    nodobst.cpp \
-    nodosolicitud.cpp \
-    pelicula.cpp \
-    solicitud.cpp
+    Modelos/pelicula.cpp \
+    Modelos/solicitud.cpp \
+    Estructuras/nodobst.cpp \
+    Estructuras/arbolbst.cpp \
+    Estructuras/nodosolicitud.cpp \
+    Estructuras/listasolicitudes.cpp
 
 HEADERS += \
-    arbolbst.h \
-    listasolicitudes.h \
+    Estructuras/listabeneficios.h \
+    Estructuras/listapromociones.h \
+    Estructuras/nodobeneficio.h \
+    Estructuras/nodopromocion.h \
+    Modelos/beneficio.h \
+    Modelos/promocion.h \
     mainwindow.h \
-    nodobst.h \
-    nodosolicitud.h \
-    pelicula.h \
-    solicitud.h
+    Modelos/pelicula.h \
+    Modelos/solicitud.h \
+    Estructuras/nodobst.h \
+    Estructuras/arbolbst.h \
+    Estructuras/nodosolicitud.h \
+    Estructuras/listasolicitudes.h
 
 FORMS += \
     mainwindow.ui
