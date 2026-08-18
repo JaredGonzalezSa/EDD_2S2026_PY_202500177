@@ -26,7 +26,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     // 5. Configuraciones iniciales de la ventana
     enrutador->setCurrentIndex(0); // Mostrar siempre el login al iniciar
-    resize(1100, 750); // Tamaño generoso y profesional
+    setFixedSize(850, 530);; // Tamaño generoso y profesional
     setWindowTitle("CinemaUsac - Sistema de Gestion Institucional");
 }
 

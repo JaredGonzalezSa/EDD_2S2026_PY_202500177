@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>827</width>
-    <height>505</height>
+    <width>850</width>
+    <height>530</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -16,9 +16,9 @@
   <widget class="QPushButton" name="btnCargaMasiva">
    <property name="geometry">
     <rect>
-     <x>50</x>
-     <y>30</y>
-     <width>111</width>
+     <x>440</x>
+     <y>180</y>
+     <width>151</width>
      <height>51</height>
     </rect>
    </property>
@@ -29,11 +29,126 @@
   <widget class="QTableWidget" name="tablaCartelera">
    <property name="geometry">
     <rect>
-     <x>220</x>
-     <y>10</y>
-     <width>601</width>
+     <x>10</x>
+     <y>240</y>
+     <width>581</width>
      <height>281</height>
     </rect>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnAgregarPromo">
+   <property name="geometry">
+    <rect>
+     <x>230</x>
+     <y>40</y>
+     <width>151</width>
+     <height>51</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Agregar Promoción</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnAgregarBeneficio">
+   <property name="geometry">
+    <rect>
+     <x>230</x>
+     <y>160</y>
+     <width>151</width>
+     <height>51</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Añadir Beneficio</string>
+   </property>
+  </widget>
+  <widget class="QListWidget" name="listaVisualBeneficios">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>130</y>
+     <width>211</width>
+     <height>101</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QListWidget" name="listaVisualPromos">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>10</y>
+     <width>211</width>
+     <height>111</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QLabel" name="lblTotalSolicitudes">
+   <property name="geometry">
+    <rect>
+     <x>390</x>
+     <y>10</y>
+     <width>181</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="font">
+    <font>
+     <pointsize>11</pointsize>
+     <bold>true</bold>
+    </font>
+   </property>
+   <property name="text">
+    <string>Solicitudes pendientes: 0</string>
+   </property>
+  </widget>
+  <widget class="QLabel" name="lblDetalleSolicitud">
+   <property name="geometry">
+    <rect>
+     <x>390</x>
+     <y>30</y>
+     <width>331</width>
+     <height>141</height>
+    </rect>
+   </property>
+   <property name="font">
+    <font>
+     <pointsize>12</pointsize>
+    </font>
+   </property>
+   <property name="frameShape">
+    <enum>QFrame::Shape::Box</enum>
+   </property>
+   <property name="text">
+    <string>lblDetalleSolicitud</string>
+   </property>
+   <property name="margin">
+    <number>0</number>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnAceptarSolicitud">
+   <property name="geometry">
+    <rect>
+     <x>730</x>
+     <y>50</y>
+     <width>91</width>
+     <height>31</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Aceptar</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnRechazarSolicitud">
+   <property name="geometry">
+    <rect>
+     <x>730</x>
+     <y>90</y>
+     <width>91</width>
+     <height>31</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Rechazar</string>
    </property>
   </widget>
  </widget>

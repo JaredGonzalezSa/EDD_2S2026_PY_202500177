@@ -8,11 +8,12 @@ using namespace std;
 
 class ListaSolicitudes {
 private:
-    NodoSolicitud* primero;
-    NodoSolicitud* ultimo;
     int contador_id; // Para autogenerar el número de solicitud
 
 public:
+    NodoSolicitud* primero;
+    NodoSolicitud* ultimo;
+
     ListaSolicitudes();
 
     void registrarSolicitud(string nom, string tel, string tip, string desc, string fec);

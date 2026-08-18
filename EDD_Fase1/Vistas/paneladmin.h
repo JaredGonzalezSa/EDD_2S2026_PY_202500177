@@ -3,7 +3,10 @@
 
 #include <QWidget>
 #include <QTableWidgetItem>
+#include <QListWidgetItem>
 #include "Estructuras/arbolbst.h"
+#include "Estructuras/listapromociones.h"
+#include "Estructuras/listasolicitudes.h" // NUEVO
 
 namespace Ui {
 class PanelAdmin;
@@ -17,15 +20,27 @@ public:
     ~PanelAdmin();
 
 private slots:
-    void on_btnCargaMasiva_clicked(); // Evento del boton
+    void on_btnCargaMasiva_clicked();
+    void on_btnAgregarPromo_clicked();
+    void on_btnAgregarBeneficio_clicked();
+    void on_listaVisualPromos_itemClicked(QListWidgetItem *item);
+
+    // NUEVOS Eventos de Solicitudes
+    void on_btnAceptarSolicitud_clicked();
+    void on_btnRechazarSolicitud_clicked();
 
 private:
     Ui::PanelAdmin *ui;
-    ArbolBST *arbolCartelera; // Instancia de nuestro backend
+    ArbolBST *arbolCartelera;
+    ListaPromociones *listaPromos;
+    ListaSolicitudes *listaSolicitudes; // NUEVO backend
 
-    // Métodos para pintar la tabla
     void actualizarTabla();
     void inordenTabla(NodoBST* nodo, int& fila);
+    void actualizarListaPromos();
+
+    // NUEVO Método actualizador
+    void actualizarPanelSolicitudes();
 };
 
 #endif // PANELADMIN_H
