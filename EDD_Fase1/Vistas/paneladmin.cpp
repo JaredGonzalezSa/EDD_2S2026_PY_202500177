@@ -585,8 +585,7 @@ void PanelAdmin::on_btnReportePromociones_clicked() {
         QMessageBox::information(this, "Reporte Generado", "Reporte de Promociones actualizado.");
     }
 }
-
-// --- REPORTE 4: MATRIZ DISPERSA (MAPA ORTOGONAL PERFECTO) ---
+// --- REPORTE 4: MATRIZ DISPERSA (LÍNEAS 100% RECTAS) ---
 void PanelAdmin::on_btnReporteMatriz_clicked() {
     if(salaCine->totalFilas == 0) {
         QMessageBox::warning(this, "Aviso", "No hay ninguna sala configurada.");
@@ -601,17 +600,19 @@ void PanelAdmin::on_btnReporteMatriz_clicked() {
     std::ofstream archivo(rutaDOT.toStdString());
     if(archivo.is_open()) {
         archivo << "digraph MatrizDispersa {\n";
-        archivo << "    node [shape=box, fontname=\"Arial\"];\n";
-        archivo << "    nodesep=0.5; ranksep=0.5;\n"; // Separación simétrica
+
+        // MAGIA: 'splines=false' fuerza líneas rectas, desactivando el esquive a 90 grados
+        archivo << "    graph [nodesep=0.5, ranksep=0.5, splines=false];\n";
+        archivo << "    node [shape=box, fontname=\"Arial\", width=1.5, height=0.5, fixedsize=true];\n";
 
         // 1. Dibujar Cabeceras
         archivo << "    Raiz [shape=diamond, style=filled, fillcolor=lightgrey, label=\"Función\"];\n";
         for(int c = 1; c <= salaCine->totalColumnas; c++)
-            archivo << "    \"C" << c << "\" [style=filled, fillcolor=gold, label=\"Col " << c << "\"];\n";
+            archivo << "    \"C" << c << "\" [style=filled, fillcolor=\"#ffdf66\", label=\"C" << c << "\"];\n";
         for(int f = 1; f <= salaCine->totalFilas; f++)
-            archivo << "    \"F" << f << "\" [style=filled, fillcolor=gold, label=\"Fila " << f << "\"];\n";
+            archivo << "    \"F" << f << "\" [style=filled, fillcolor=\"#ffdf66\", label=\"F" << f << "\"];\n";
 
-        // 2. Dibujar el Grid Interno (Círculos ocupados, Cajas vacías)
+        // 2. Dibujar el Grid Interno
         int ocupados = 0;
         for(int f = 1; f <= salaCine->totalFilas; f++) {
             for(int c = 1; c <= salaCine->totalColumnas; c++) {
@@ -633,16 +634,14 @@ void PanelAdmin::on_btnReporteMatriz_clicked() {
                 }
 
                 if(estaOcupado) {
-                    // Rúbrica exige forma de CÍRCULO para los clientes
-                    archivo << "    \"A_" << f << "_" << c << "\" [shape=circle, style=filled, fillcolor=\"#ff6666\", label=\"" << nombre << "\"];\n";
+                    archivo << "    \"A_" << f << "_" << c << "\" [style=filled, fillcolor=\"#ff6666\", label=\"" << nombre << "\"];\n";
                 } else {
-                    // Asientos vacíos invisibles pero que mantienen la estructura
                     archivo << "    \"A_" << f << "_" << c << "\" [style=dashed, color=gray, fontcolor=transparent, label=\"\"];\n";
                 }
             }
         }
 
-        // 3. FORZAR LA CUADRÍCULA (Alineación Estricta)
+        // 3. ANCLAJE POR FILAS
         archivo << "    { rank=same; Raiz; ";
         for(int c = 1; c <= salaCine->totalColumnas; c++) archivo << "\"C" << c << "\"; ";
         archivo << "}\n";
@@ -653,61 +652,65 @@ void PanelAdmin::on_btnReporteMatriz_clicked() {
             archivo << "}\n";
         }
 
-        // 4. EL TRUCO GRAPHVIZ: Líneas invisibles para sostener la estructura
-        archivo << "    Raiz";
-        for(int c = 1; c <= salaCine->totalColumnas; c++) archivo << " -> \"C" << c << "\"";
-        archivo << " [style=invis, weight=100];\n";
+        // 4. CADENAS INVISIBLES (Estructura rígida)
+        archivo << "    edge [style=invis, weight=1000];\n";
+
+        archivo << "    Raiz -> \"C1\";\n";
+        for(int c = 1; c < salaCine->totalColumnas; c++) archivo << "    \"C" << c << "\" -> \"C" << (c+1) << "\";\n";
+
+        archivo << "    Raiz -> \"F1\";\n";
+        for(int f = 1; f < salaCine->totalFilas; f++) archivo << "    \"F" << f << "\" -> \"F" << (f+1) << "\";\n";
 
         for(int f = 1; f <= salaCine->totalFilas; f++) {
-            archivo << "    \"F" << f << "\"";
-            for(int c = 1; c <= salaCine->totalColumnas; c++) archivo << " -> \"A_" << f << "_" << c << "\"";
-            archivo << " [style=invis, weight=100];\n";
+            archivo << "    \"F" << f << "\" -> \"A_" << f << "_1\";\n";
+            for(int c = 1; c < salaCine->totalColumnas; c++) archivo << "    \"A_" << f << "_" << c << "\" -> \"A_" << f << "_" << (c+1) << "\";\n";
         }
-
-        archivo << "    Raiz";
-        for(int f = 1; f <= salaCine->totalFilas; f++) archivo << " -> \"F" << f << "\"";
-        archivo << " [style=invis, weight=100];\n";
 
         for(int c = 1; c <= salaCine->totalColumnas; c++) {
-            archivo << "    \"C" << c << "\"";
-            for(int f = 1; f <= salaCine->totalFilas; f++) archivo << " -> \"A_" << f << "_" << c << "\"";
-            archivo << " [style=invis, weight=100];\n";
+            archivo << "    \"C" << c << "\" -> \"A_1_" << c << "\";\n";
+            for(int f = 1; f < salaCine->totalFilas; f++) archivo << "    \"A_" << f << "_" << c << "\" -> \"A_" << (f+1) << "_" << c << "\";\n";
         }
 
-        // 5. CONEXIONES REALES (Punteros) usando constraint=false para no romper la gravedad
-        if (salaCine->totalFilas > 0) archivo << "    Raiz -> \"F1\" [constraint=false];\n";
-        for(int f = 1; f < salaCine->totalFilas; f++) archivo << "    \"F" << f << "\" -> \"F" << (f+1) << "\" [dir=both, constraint=false];\n";
+        // 5. CONEXIONES REALES (Líneas rectas que atraviesan los vacíos)
+        archivo << "    edge [style=solid, weight=0, constraint=false];\n";
 
-        if (salaCine->totalColumnas > 0) archivo << "    Raiz -> \"C1\" [constraint=false];\n";
-        for(int c = 1; c < salaCine->totalColumnas; c++) archivo << "    \"C" << c << "\" -> \"C" << (c+1) << "\" [dir=both, constraint=false];\n";
+        // Cabeceras Verticales
+        if (salaCine->totalFilas > 0) archivo << "    Raiz:s -> \"F1\":n [dir=both];\n";
+        for(int f = 1; f < salaCine->totalFilas; f++) archivo << "    \"F" << f << "\":s -> \"F" << (f+1) << "\":n [dir=both];\n";
 
+        // Cabeceras Horizontales
+        if (salaCine->totalColumnas > 0) archivo << "    Raiz:e -> \"C1\":w [dir=both];\n";
+        for(int c = 1; c < salaCine->totalColumnas; c++) archivo << "    \"C" << c << "\":e -> \"C" << (c+1) << "\":w [dir=both];\n";
+
+        // Conexiones Horizontales Internas
         for(int f = 1; f <= salaCine->totalFilas; f++) {
             NodoMatriz* aux = salaCine->buscarFila(f);
             if(aux != nullptr && aux->derecha != nullptr) {
-                archivo << "    \"F" << f << "\" -> \"A_" << f << "_" << aux->derecha->columna << "\" [dir=both, constraint=false];\n";
+                archivo << "    \"F" << f << "\":e -> \"A_" << f << "_" << aux->derecha->columna << "\":w [dir=both];\n";
                 NodoMatriz* actual = aux->derecha;
                 while(actual->derecha != nullptr) {
-                    archivo << "    \"A_" << f << "_" << actual->columna << "\" -> \"A_" << f << "_" << actual->derecha->columna << "\" [dir=both, constraint=false];\n";
+                    archivo << "    \"A_" << f << "_" << actual->columna << "\":e -> \"A_" << f << "_" << actual->derecha->columna << "\":w [dir=both];\n";
                     actual = actual->derecha;
                 }
             }
         }
 
+        // Conexiones Verticales Internas
         for(int c = 1; c <= salaCine->totalColumnas; c++) {
             NodoMatriz* aux = salaCine->buscarColumna(c);
             if(aux != nullptr && aux->abajo != nullptr) {
-                archivo << "    \"C" << c << "\" -> \"A_" << aux->abajo->fila << "_" << c << "\" [dir=both, constraint=false];\n";
+                archivo << "    \"C" << c << "\":s -> \"A_" << aux->abajo->fila << "_" << c << "\":n [dir=both];\n";
                 NodoMatriz* actual = aux->abajo;
                 while(actual->abajo != nullptr) {
-                    archivo << "    \"A_" << actual->fila << "_" << c << "\" -> \"A_" << actual->abajo->fila << "_" << c << "\" [dir=both, constraint=false];\n";
+                    archivo << "    \"A_" << actual->fila << "_" << c << "\":s -> \"A_" << actual->abajo->fila << "_" << c << "\":n [dir=both];\n";
                     actual = actual->abajo;
                 }
             }
         }
 
-        // Estadísticas de sala
+        // 6. Estadísticas Finales
         int libres = (salaCine->totalFilas * salaCine->totalColumnas) - ocupados;
-        archivo << "    Stats [shape=none, label=\"Asientos Libres: " << libres << "\\nAsientos Ocupados: " << ocupados
+        archivo << "    Stats [shape=none, fixedsize=false, label=\"Asientos Libres: " << libres << "\\nAsientos Ocupados: " << ocupados
                 << "\\nTotal Asientos: " << (salaCine->totalFilas * salaCine->totalColumnas) << "\"];\n";
 
         archivo << "}\n";
@@ -715,6 +718,16 @@ void PanelAdmin::on_btnReporteMatriz_clicked() {
 
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
-        QMessageBox::information(this, "Reporte Generado", "Reporte de la Matriz estructurada listo.");
+        QMessageBox::information(this, "Reporte Generado", "Matriz Ortogonal Perfecta Generada.");
+    }
+}
+void PanelAdmin::on_btnEliminarFuncion_clicked() {
+    QMessageBox::StandardButton resp = QMessageBox::question(this, "Eliminar Función",
+                                                             "¿Seguro que desea eliminar la función activa y borrar todas las reservas?",
+                                                             QMessageBox::Yes | QMessageBox::No);
+    if(resp == QMessageBox::Yes) {
+        salaCine->eliminarFuncion();
+        dibujarMatriz(); // Limpia la tabla visual
+        QMessageBox::information(this, "Éxito", "La función ha sido eliminada.");
     }
 }

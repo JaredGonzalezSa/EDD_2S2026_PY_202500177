@@ -52,7 +52,7 @@ private slots:
     void on_btnReporteSolicitudes_clicked();
     void on_btnReportePromociones_clicked();
     void on_btnReporteMatriz_clicked();
-
+    void on_btnEliminarFuncion_clicked();
 
 private:
     Ui::PanelAdmin *ui;

@@ -278,6 +278,19 @@
     <string>Reporte Sala</string>
    </property>
   </widget>
+  <widget class="QPushButton" name="btnEliminarFuncion">
+   <property name="geometry">
+    <rect>
+     <x>220</x>
+     <y>180</y>
+     <width>121</width>
+     <height>41</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Eliminar Sala</string>
+   </property>
+  </widget>
  </widget>
  <resources/>
  <connections/>

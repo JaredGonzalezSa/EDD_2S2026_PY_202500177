@@ -142,3 +142,14 @@ void MatrizDispersa::cancelar(int f, int c) {
     }
     cout << "El asiento indicado esta libre, no hay reserva que cancelar." << endl;
 }
+void MatrizDispersa::eliminarFuncion() {
+    // Al reasignar la raíz, "borramos" la función activa para esta Fase 1
+    raiz = new NodoMatriz(0, 0, "RAIZ");
+    totalFilas = 0;
+    totalColumnas = 0;
+    cout << "La funcion y sala han sido eliminadas." << endl;
+}
+
+
+
+
