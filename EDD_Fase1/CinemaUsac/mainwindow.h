@@ -23,6 +23,7 @@ public:
     // Función que escucha la señal del login
 public slots:
     void cambiarVista(int rol);
+    void cerrarSesion(); // NUEVO: Función para volver al Login
 
 private:
     Ui::MainWindow *ui;

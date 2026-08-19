@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>850</width>
-    <height>530</height>
+    <height>540</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -128,7 +128,7 @@
   <widget class="QPushButton" name="btnAceptarSolicitud">
    <property name="geometry">
     <rect>
-     <x>570</x>
+     <x>510</x>
      <y>480</y>
      <width>91</width>
      <height>31</height>
@@ -141,7 +141,7 @@
   <widget class="QPushButton" name="btnRechazarSolicitud">
    <property name="geometry">
     <rect>
-     <x>680</x>
+     <x>620</x>
      <y>480</y>
      <width>91</width>
      <height>31</height>
@@ -211,6 +211,19 @@
    </property>
    <property name="text">
     <string>Eliminar</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnCerrarSesion">
+   <property name="geometry">
+    <rect>
+     <x>730</x>
+     <y>490</y>
+     <width>111</width>
+     <height>31</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Cerrar Sesión</string>
    </property>
   </widget>
  </widget>

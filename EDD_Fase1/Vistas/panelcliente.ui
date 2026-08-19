@@ -7,12 +7,173 @@
     <x>0</x>
     <y>0</y>
     <width>850</width>
-    <height>530</height>
+    <height>540</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
+  <widget class="QLabel" name="label">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>240</y>
+     <width>151</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="font">
+    <font>
+     <bold>true</bold>
+    </font>
+   </property>
+   <property name="text">
+    <string>MAPA DE ASIENTOS</string>
+   </property>
+  </widget>
+  <widget class="QLabel" name="label_2">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>20</y>
+     <width>181</width>
+     <height>20</height>
+    </rect>
+   </property>
+   <property name="font">
+    <font>
+     <bold>true</bold>
+    </font>
+   </property>
+   <property name="text">
+    <string>CARTELERA DISPONIBLE</string>
+   </property>
+  </widget>
+  <widget class="QTableWidget" name="tablaSalaCliente">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>260</y>
+     <width>551</width>
+     <height>261</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QTableWidget" name="tablaCarteleraCliente">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>80</y>
+     <width>551</width>
+     <height>141</height>
+    </rect>
+   </property>
+   <property name="columnCount">
+    <number>8</number>
+   </property>
+   <column>
+    <property name="text">
+     <string>CÓDIGO</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>TÍTULO</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>GÉNERO</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>DURACIÓN</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>CLASIF</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>IDIOMA</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>ESTRENO</string>
+    </property>
+   </column>
+   <column>
+    <property name="text">
+     <string>FIN</string>
+    </property>
+   </column>
+  </widget>
+  <widget class="QLineEdit" name="txtBuscarPelicula">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>40</y>
+     <width>411</width>
+     <height>41</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnBuscarPelicula">
+   <property name="geometry">
+    <rect>
+     <x>420</x>
+     <y>40</y>
+     <width>141</width>
+     <height>41</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Buscar Película</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnReservarAsiento">
+   <property name="geometry">
+    <rect>
+     <x>240</x>
+     <y>230</y>
+     <width>141</width>
+     <height>31</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Reservar Asiento</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnCancelarReserva">
+   <property name="geometry">
+    <rect>
+     <x>410</x>
+     <y>230</y>
+     <width>151</width>
+     <height>31</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Cancelar Mi Reserva</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnCerrarSesion">
+   <property name="geometry">
+    <rect>
+     <x>730</x>
+     <y>490</y>
+     <width>111</width>
+     <height>31</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Cerrar Sesión</string>
+   </property>
+  </widget>
  </widget>
  <resources/>
  <connections/>

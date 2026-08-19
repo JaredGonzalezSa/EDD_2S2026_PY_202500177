@@ -384,6 +384,14 @@ void PanelAdmin::on_btnLiberarAsiento_clicked() {
     dibujarMatriz(); // Refrescamos el mapa visual
 }
 
+void PanelAdmin::on_btnCerrarSesion_clicked() {
+    emit salirAlLogin(); // Dispara la señal
+}
 
+void PanelAdmin::refrescarInterfaz() {
+    actualizarTabla(); // Redibuja la cartelera
+    dibujarMatriz();   // ¡Redibuja el mapa de asientos buscando los nuevos rojos!
+    actualizarPanelSolicitudes(); // Redibuja las solicitudes pendientes
+}
 
 

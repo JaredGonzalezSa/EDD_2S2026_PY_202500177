@@ -22,6 +22,15 @@ public:
     explicit PanelAdmin(QWidget *parent = nullptr);
     ~PanelAdmin();
 
+    void refrescarInterfaz(); // NUEVO: Para actualizar al entrar
+
+    ArbolBST *arbolCartelera;
+    ListaPromociones *listaPromos;
+    ListaSolicitudes *listaSolicitudes; // NUEVO backend
+    MatrizDispersa *salaCine;
+signals:
+    void salirAlLogin(); // NUEVO: La señal que emitiremos
+
 private slots:
     void on_btnCargaMasiva_clicked();
     void on_btnAgregarPromo_clicked();
@@ -38,12 +47,11 @@ private slots:
     void on_btnEliminarPelicula_clicked();
     void on_btnLiberarAsiento_clicked();
 
+    void on_btnCerrarSesion_clicked(); // NUEVO: El clic del boton
+
 private:
     Ui::PanelAdmin *ui;
-    ArbolBST *arbolCartelera;
-    ListaPromociones *listaPromos;
-    ListaSolicitudes *listaSolicitudes; // NUEVO backend
-    MatrizDispersa *salaCine;
+
 
     void actualizarTabla();
     void inordenTabla(NodoBST* nodo, int& fila);
