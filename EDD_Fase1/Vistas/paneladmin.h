@@ -6,9 +6,11 @@
 #include <QListWidgetItem>
 #include "Estructuras/arbolbst.h"
 #include "Estructuras/listapromociones.h"
-#include "Estructuras/listasolicitudes.h" // NUEVO
-#include "Estructuras/matrizdispersa.h" // NUEVO
+#include "Estructuras/listasolicitudes.h"
+#include "Estructuras/matrizdispersa.h"
 #include <QDate>
+#include <fstream>
+#include <QCoreApplication> // Para obtener la ruta dinámica sin importar la PC
 
 
 namespace Ui {
@@ -37,21 +39,23 @@ private slots:
     void on_btnAgregarBeneficio_clicked();
     void on_listaVisualPromos_itemClicked(QListWidgetItem *item);
 
-    // NUEVOS Eventos de Solicitudes
+
     void on_btnAceptarSolicitud_clicked();
     void on_btnRechazarSolicitud_clicked();
-
     void on_btnCrearSala_clicked();
-
     void on_btnAgregarPelicula_clicked();
     void on_btnEliminarPelicula_clicked();
     void on_btnLiberarAsiento_clicked();
+    void on_btnCerrarSesion_clicked();
 
-    void on_btnCerrarSesion_clicked(); // NUEVO: El clic del boton
+    void on_btnReporteCartelera_clicked();
+    void on_btnReporteSolicitudes_clicked();
+    void on_btnReportePromociones_clicked();
+    void on_btnReporteMatriz_clicked();
+
 
 private:
     Ui::PanelAdmin *ui;
-
 
     void actualizarTabla();
     void inordenTabla(NodoBST* nodo, int& fila);
@@ -60,6 +64,8 @@ private:
     // NUEVO Método actualizador
     void actualizarPanelSolicitudes();
     void dibujarMatriz();
+
+    void escribirNodoDOT(NodoBST* nodo, std::ofstream& archivo);
 };
 
 #endif // PANELADMIN_H

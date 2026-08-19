@@ -4,6 +4,8 @@
 #include <QMessageBox>
 #include <QInputDialog>
 #include <QStringList>
+#include <cstdlib> // Necesario para la función system()
+#include <QDateTime> // NUEVO: Para generar el timestamp
 
 PanelAdmin::PanelAdmin(QWidget *parent) :
     QWidget(parent),
@@ -394,4 +396,252 @@ void PanelAdmin::refrescarInterfaz() {
     actualizarPanelSolicitudes(); // Redibuja las solicitudes pendientes
 }
 
+// ==========================================================
+// MÓDULO DE REPORTES GRAPHVIZ
+// ==========================================================
 
+// 1. Función auxiliar para recorrer el árbol y escribir el formato DOT
+void PanelAdmin::escribirNodoDOT(NodoBST* nodo, std::ofstream& archivo) {
+    if (nodo == nullptr) return;
+
+    // Calcular color según la fecha de fin (Amarillo si faltan <= 7 días)
+    QDate fechaFin = QDate::fromString(QString::fromStdString(nodo->pelicula.fecha_fin), "yyyy-MM-dd");
+    QDate hoy = QDate::currentDate();
+    std::string colorFill = "lightgreen";
+
+    if (fechaFin.isValid() && hoy.daysTo(fechaFin) >= 0 && hoy.daysTo(fechaFin) <= 7) {
+        colorFill = "yellow";
+    }
+
+    // Dibuja el nodo actual
+    archivo << "    \"" << nodo->pelicula.codigo << "\" [shape=box, style=filled, fillcolor=" << colorFill
+            << ", label=\"Código: " << nodo->pelicula.codigo
+            << "\\nTítulo: " << nodo->pelicula.titulo
+            << "\\nDuración: " << nodo->pelicula.duracion << " min"
+            << "\\nClasificación: " << nodo->pelicula.clasificacion << "\"];\n";
+
+    // Llamadas recursivas para los hijos
+    if (nodo->izquierdo != nullptr) {
+        archivo << "    \"" << nodo->pelicula.codigo << "\" -> \"" << nodo->izquierdo->pelicula.codigo << "\";\n";
+        escribirNodoDOT(nodo->izquierdo, archivo);
+    }
+    if (nodo->derecho != nullptr) {
+        archivo << "    \"" << nodo->pelicula.codigo << "\" -> \"" << nodo->derecho->pelicula.codigo << "\";\n";
+        escribirNodoDOT(nodo->derecho, archivo);
+    }
+}
+
+// 2. Evento del botón para el Reporte de Cartelera
+void PanelAdmin::on_btnReporteCartelera_clicked() {
+    if(arbolCartelera->raiz == nullptr) {
+        QMessageBox::warning(this, "Aviso", "La cartelera está vacía, no se puede generar el reporte.");
+        return;
+    }
+
+    QString rutaBase = QCoreApplication::applicationDirPath() + "/";
+    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
+
+    QString rutaDOT = rutaBase + "reporte_cartelera_" + timestamp + ".dot";
+    QString rutaPNG = rutaBase + "reporte_cartelera_" + timestamp + ".png";
+
+    std::ofstream archivo(rutaDOT.toStdString());
+    if(archivo.is_open()) {
+        archivo << "digraph ArbolBST {\n";
+        archivo << "    node [fontname=\"Arial\"];\n";
+        escribirNodoDOT(arbolCartelera->raiz, archivo);
+        archivo << "}\n";
+        archivo.close();
+
+        QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
+        system(comando.toStdString().c_str());
+
+        QMessageBox::information(this, "Reporte Generado", "El reporte se guardó exitosamente");
+    }
+}
+
+// 3. Evento del botón para el Reporte de Solicitudes
+void PanelAdmin::on_btnReporteSolicitudes_clicked() {
+    if(listaSolicitudes->primero == nullptr) {
+        QMessageBox::warning(this, "Aviso", "No hay solicitudes pendientes para graficar.");
+        return;
+    }
+
+    QString rutaBase = QCoreApplication::applicationDirPath() + "/";
+    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
+
+    QString rutaDOT = rutaBase + "reporte_solicitudes_" + timestamp + ".dot";
+    QString rutaPNG = rutaBase + "reporte_solicitudes_" + timestamp + ".png";
+
+    std::ofstream archivo(rutaDOT.toStdString());
+    if(archivo.is_open()) {
+        archivo << "digraph ListaCDLL {\n";
+        archivo << "    rankdir=LR;\n";
+        archivo << "    node [shape=circle, style=filled, fillcolor=lightyellow, fontname=\"Arial\"];\n";
+
+        NodoSolicitud* aux = listaSolicitudes->primero;
+
+        // Primera pasada: Crear los nodos
+        do {
+            archivo << "    \"" << aux->solicitud.id << "\" [label=\"ID: " << aux->solicitud.id
+                    << "\\nCliente: " << aux->solicitud.nombre
+                    << "\\nTipo: " << aux->solicitud.tipo
+                    << "\\nEstado: " << aux->solicitud.estado << "\"];\n";
+            aux = aux->siguiente;
+        } while (aux != listaSolicitudes->primero);
+
+        // Segunda pasada: Conectar con doble flecha (dir=both)
+        aux = listaSolicitudes->primero;
+        do {
+            archivo << "    \"" << aux->solicitud.id << "\" -> \"" << aux->siguiente->solicitud.id << "\" [dir=both];\n";
+            aux = aux->siguiente;
+        } while (aux != listaSolicitudes->primero);
+
+        archivo << "}\n";
+        archivo.close();
+
+        QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
+        system(comando.toStdString().c_str());
+
+        QMessageBox::information(this, "Reporte Generado", "El reporte de solicitudes se guardó exitosamente");
+    }
+}
+// --- REPORTE 3: LISTA CIRCULAR DE LISTAS (PROMOCIONES Y BENEFICIOS) ---
+void PanelAdmin::on_btnReportePromociones_clicked() {
+    if(listaPromos->primero == nullptr) {
+        QMessageBox::warning(this, "Aviso", "No hay promociones registradas.");
+        return;
+    }
+
+    // RUTA DINÁMICA: Funciona en cualquier PC
+    QString rutaBase = QCoreApplication::applicationDirPath() + "/";
+    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
+    QString rutaDOT = rutaBase + "reporte_promos_" + timestamp + ".dot";
+    QString rutaPNG = rutaBase + "reporte_promos_" + timestamp + ".png";
+
+    std::ofstream archivo(rutaDOT.toStdString());
+    if(archivo.is_open()) {
+        archivo << "digraph Promociones {\n";
+        archivo << "    rankdir=TB;\n"; // De arriba hacia abajo
+        archivo << "    node [shape=box, fontname=\"Arial\"];\n";
+
+        NodoPromocion* aux = listaPromos->primero;
+
+        // Primera pasada: Crear Nodos Principales y sus Sub-Listas (Beneficios)
+        do {
+            archivo << "    \"P_" << aux->promocion.codigo << "\" [style=filled, fillcolor=lightblue, label=\"Promo: "
+                    << aux->promocion.codigo << "\\n" << aux->promocion.nombre << "\\nValidez: " << aux->promocion.vigencia << "\"];\n";
+
+            // Sub-lista de beneficios (Doblemente enlazada)
+            NodoBeneficio* bAux = aux->promocion.beneficios->primero;
+            if (bAux != nullptr) {
+                // Conectar la promoción principal con su primer beneficio
+                archivo << "    \"P_" << aux->promocion.codigo << "\" -> \"B_" << aux->promocion.codigo << "_" << bAux->beneficio.tipo << "\" [style=dashed];\n";
+
+                while (bAux != nullptr) {
+                    archivo << "    \"B_" << aux->promocion.codigo << "_" << bAux->beneficio.tipo << "\" [style=filled, fillcolor=lightyellow, label=\"Tipo: "
+                            << bAux->beneficio.tipo << "\\nDesc: " << bAux->beneficio.descripcion << "\\nValor: " << bAux->beneficio.valor << "\"];\n";
+
+                    if (bAux->siguiente != nullptr) {
+                        archivo << "    \"B_" << aux->promocion.codigo << "_" << bAux->beneficio.tipo << "\" -> \"B_"
+                                << aux->promocion.codigo << "_" << bAux->siguiente->beneficio.tipo << "\" [dir=both];\n";
+                    }
+                    bAux = bAux->siguiente;
+                }
+            }
+            aux = aux->siguiente;
+        } while (aux != listaPromos->primero);
+
+        // Segunda pasada: Conectar la lista circular principal
+        aux = listaPromos->primero;
+        do {
+            archivo << "    \"P_" << aux->promocion.codigo << "\" -> \"P_" << aux->siguiente->promocion.codigo << "\";\n";
+            aux = aux->siguiente;
+        } while(aux != listaPromos->primero);
+
+        archivo << "}\n";
+        archivo.close();
+
+        QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
+        system(comando.toStdString().c_str());
+
+        QMessageBox::information(this, "Reporte Generado", "El reporte de Promociones se guardó dinámicamente en la carpeta del ejecutable.");
+    }
+}
+
+// --- REPORTE 4: MATRIZ DISPERSA (MAPA DE ASIENTOS) ---
+void PanelAdmin::on_btnReporteMatriz_clicked() {
+    if(salaCine->totalFilas == 0) {
+        QMessageBox::warning(this, "Aviso", "No hay ninguna sala configurada.");
+        return;
+    }
+
+    QString rutaBase = QCoreApplication::applicationDirPath() + "/";
+    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
+    QString rutaDOT = rutaBase + "reporte_matriz_" + timestamp + ".dot";
+    QString rutaPNG = rutaBase + "reporte_matriz_" + timestamp + ".png";
+
+    std::ofstream archivo(rutaDOT.toStdString());
+    if(archivo.is_open()) {
+        archivo << "digraph MatrizDispersa {\n";
+        archivo << "    node [shape=box, fontname=\"Arial\"];\n";
+
+        // Cálculo de Estadísticas (Requerimiento de rúbrica)
+        int totalAsientos = salaCine->totalFilas * salaCine->totalColumnas;
+        int ocupados = 0;
+
+        if (salaCine->raiz != nullptr) {
+            NodoMatriz* filaActual = salaCine->raiz->abajo;
+            while(filaActual != nullptr) {
+                NodoMatriz* colActual = filaActual->derecha;
+                while(colActual != nullptr) {
+                    ocupados++;
+                    colActual = colActual->derecha;
+                }
+                filaActual = filaActual->abajo;
+            }
+        }
+        int libres = totalAsientos - ocupados;
+
+        // Nodo de Estadísticas Globales
+        archivo << "    Estadisticas [shape=note, style=filled, fillcolor=orange, label=\"Estadísticas de la Sala\\nTotal: "
+                << totalAsientos << "\\nOcupados: " << ocupados << "\\nLibres: " << libres << "\"];\n";
+
+        archivo << "    Raiz [shape=diamond, style=filled, fillcolor=lightgrey, label=\"Función\"];\n";
+
+        // Para mantener el código manejable y cumplir la rúbrica gráfica, extraemos los nodos ocupados
+        if (salaCine->raiz != nullptr) {
+            NodoMatriz* filaActual = salaCine->raiz->abajo;
+            while(filaActual != nullptr) {
+                // Nodo Cabecera de Fila
+                archivo << "    \"F" << filaActual->fila << "\" [style=filled, fillcolor=gold, label=\"Fila " << filaActual->fila << "\"];\n";
+                archivo << "    Raiz -> \"F" << filaActual->fila << "\";\n";
+
+                NodoMatriz* colActual = filaActual->derecha;
+                while(colActual != nullptr) {
+                    // Nodo Cabecera de Columna
+                    archivo << "    \"C" << colActual->columna << "\" [style=filled, fillcolor=gold, label=\"Col " << colActual->columna << "\"];\n";
+                    archivo << "    Raiz -> \"C" << colActual->columna << "\";\n";
+
+                    // Nodo de Valor (Asiento Ocupado)
+                    archivo << "    \"A_" << filaActual->fila << "_" << colActual->columna << "\" [shape=circle, style=filled, fillcolor=tomato, label=\""
+                            << colActual->cliente << "\"];\n";
+
+                    // Conexiones de la matriz dispersa
+                    archivo << "    \"F" << filaActual->fila << "\" -> \"A_" << filaActual->fila << "_" << colActual->columna << "\" [dir=both];\n";
+                    archivo << "    \"C" << colActual->columna << "\" -> \"A_" << filaActual->fila << "_" << colActual->columna << "\" [dir=both];\n";
+
+                    colActual = colActual->derecha;
+                }
+                filaActual = filaActual->abajo;
+            }
+        }
+
+        archivo << "}\n";
+        archivo.close();
+
+        QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
+        system(comando.toStdString().c_str());
+
+        QMessageBox::information(this, "Reporte Generado", "El reporte de la Matriz Dispersa se guardó exitosamente.");
+    }
+}
