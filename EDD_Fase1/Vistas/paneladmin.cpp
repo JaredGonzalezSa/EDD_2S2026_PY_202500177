@@ -512,7 +512,6 @@ void PanelAdmin::on_btnReportePromociones_clicked() {
         return;
     }
 
-    // RUTA DINÁMICA: Funciona en cualquier PC
     QString rutaBase = QCoreApplication::applicationDirPath() + "/";
     QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
     QString rutaDOT = rutaBase + "reporte_promos_" + timestamp + ".dot";
@@ -521,54 +520,73 @@ void PanelAdmin::on_btnReportePromociones_clicked() {
     std::ofstream archivo(rutaDOT.toStdString());
     if(archivo.is_open()) {
         archivo << "digraph Promociones {\n";
-        archivo << "    rankdir=TB;\n"; // De arriba hacia abajo
         archivo << "    node [shape=box, fontname=\"Arial\"];\n";
+        archivo << "    nodesep=0.5;\n"; // Espaciado para que no se amontonen
 
-        NodoPromocion* aux = listaPromos->primero;
+        NodoPromocion* pAux = listaPromos->primero;
 
-        // Primera pasada: Crear Nodos Principales y sus Sub-Listas (Beneficios)
+        // 1. Forzar a que todas las Promociones estén en la misma línea horizontal
+        archivo << "    { rank=same; ";
         do {
-            archivo << "    \"P_" << aux->promocion.codigo << "\" [style=filled, fillcolor=lightblue, label=\"Promo: "
-                    << aux->promocion.codigo << "\\n" << aux->promocion.nombre << "\\nValidez: " << aux->promocion.vigencia << "\"];\n";
+            archivo << "\"P_" << pAux->promocion.codigo << "\"; ";
+            pAux = pAux->siguiente;
+        } while (pAux != listaPromos->primero);
+        archivo << "}\n";
 
-            // Sub-lista de beneficios (Doblemente enlazada)
-            NodoBeneficio* bAux = aux->promocion.beneficios->primero;
+        pAux = listaPromos->primero;
+        do {
+            // Nodo de la Promoción con todos los detalles de la rúbrica
+            archivo << "    \"P_" << pAux->promocion.codigo << "\" [style=filled, fillcolor=lightcyan, label=\"["
+                    << pAux->promocion.codigo << "] " << pAux->promocion.nombre
+                    << "\\nValidez: " << pAux->promocion.vigencia
+                    << "\\nDías: " << pAux->promocion.dias << "\"];\n";
+
+            NodoBeneficio* bAux = pAux->promocion.beneficios->primero;
             if (bAux != nullptr) {
-                // Conectar la promoción principal con su primer beneficio
-                archivo << "    \"P_" << aux->promocion.codigo << "\" -> \"B_" << aux->promocion.codigo << "_" << bAux->beneficio.tipo << "\" [style=dashed];\n";
+                archivo << "    \"P_" << pAux->promocion.codigo << "\" -> \"B_" << pAux->promocion.codigo << "_1\" [style=dashed];\n";
 
+                int bCont = 1;
                 while (bAux != nullptr) {
-                    archivo << "    \"B_" << aux->promocion.codigo << "_" << bAux->beneficio.tipo << "\" [style=filled, fillcolor=lightyellow, label=\"Tipo: "
-                            << bAux->beneficio.tipo << "\\nDesc: " << bAux->beneficio.descripcion << "\\nValor: " << bAux->beneficio.valor << "\"];\n";
+                    // Nodo del Beneficio con todos los detalles
+                    archivo << "    \"B_" << pAux->promocion.codigo << "_" << bCont << "\" [style=filled, fillcolor=lightyellow, label=\"Tipo: "
+                            << bAux->beneficio.tipo << "\\nDesc: " << bAux->beneficio.descripcion
+                            << "\\nValor: " << bAux->beneficio.valor << "\"];\n";
 
                     if (bAux->siguiente != nullptr) {
-                        archivo << "    \"B_" << aux->promocion.codigo << "_" << bAux->beneficio.tipo << "\" -> \"B_"
-                                << aux->promocion.codigo << "_" << bAux->siguiente->beneficio.tipo << "\" [dir=both];\n";
+                        archivo << "    \"B_" << pAux->promocion.codigo << "_" << bCont << "\" -> \"B_"
+                                << pAux->promocion.codigo << "_" << (bCont + 1) << "\" [dir=both];\n";
+                    } else {
+                        // Nodo Null final
+                        archivo << "    \"N_" << pAux->promocion.codigo << "\" [label=\"null\", style=filled, fillcolor=white];\n";
+                        archivo << "    \"B_" << pAux->promocion.codigo << "_" << bCont << "\" -> \"N_" << pAux->promocion.codigo << "\" [dir=both];\n";
                     }
                     bAux = bAux->siguiente;
+                    bCont++;
                 }
+            } else {
+                archivo << "    \"N_" << pAux->promocion.codigo << "\" [label=\"null\", style=filled, fillcolor=white];\n";
+                archivo << "    \"P_" << pAux->promocion.codigo << "\" -> \"N_" << pAux->promocion.codigo << "\" [style=dashed];\n";
             }
-            aux = aux->siguiente;
-        } while (aux != listaPromos->primero);
+            pAux = pAux->siguiente;
+        } while (pAux != listaPromos->primero);
 
-        // Segunda pasada: Conectar la lista circular principal
-        aux = listaPromos->primero;
+        // 2. Conectar la lista circular principal
+        pAux = listaPromos->primero;
         do {
-            archivo << "    \"P_" << aux->promocion.codigo << "\" -> \"P_" << aux->siguiente->promocion.codigo << "\";\n";
-            aux = aux->siguiente;
-        } while(aux != listaPromos->primero);
+            archivo << "    \"P_" << pAux->promocion.codigo << "\" -> \"P_" << pAux->siguiente->promocion.codigo << "\";\n";
+            pAux = pAux->siguiente;
+        } while(pAux != listaPromos->primero);
 
         archivo << "}\n";
         archivo.close();
 
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
-
-        QMessageBox::information(this, "Reporte Generado", "El reporte de Promociones se guardó dinámicamente en la carpeta del ejecutable.");
+        QMessageBox::information(this, "Reporte Generado", "Reporte de Promociones actualizado.");
     }
 }
 
-// --- REPORTE 4: MATRIZ DISPERSA (MAPA DE ASIENTOS) ---
+// --- REPORTE 4: MATRIZ DISPERSA (MAPA ORTOGONAL PERFECTO) ---
 void PanelAdmin::on_btnReporteMatriz_clicked() {
     if(salaCine->totalFilas == 0) {
         QMessageBox::warning(this, "Aviso", "No hay ninguna sala configurada.");
@@ -584,64 +602,119 @@ void PanelAdmin::on_btnReporteMatriz_clicked() {
     if(archivo.is_open()) {
         archivo << "digraph MatrizDispersa {\n";
         archivo << "    node [shape=box, fontname=\"Arial\"];\n";
+        archivo << "    nodesep=0.5; ranksep=0.5;\n"; // Separación simétrica
 
-        // Cálculo de Estadísticas (Requerimiento de rúbrica)
-        int totalAsientos = salaCine->totalFilas * salaCine->totalColumnas;
-        int ocupados = 0;
-
-        if (salaCine->raiz != nullptr) {
-            NodoMatriz* filaActual = salaCine->raiz->abajo;
-            while(filaActual != nullptr) {
-                NodoMatriz* colActual = filaActual->derecha;
-                while(colActual != nullptr) {
-                    ocupados++;
-                    colActual = colActual->derecha;
-                }
-                filaActual = filaActual->abajo;
-            }
-        }
-        int libres = totalAsientos - ocupados;
-
-        // Nodo de Estadísticas Globales
-        archivo << "    Estadisticas [shape=note, style=filled, fillcolor=orange, label=\"Estadísticas de la Sala\\nTotal: "
-                << totalAsientos << "\\nOcupados: " << ocupados << "\\nLibres: " << libres << "\"];\n";
-
+        // 1. Dibujar Cabeceras
         archivo << "    Raiz [shape=diamond, style=filled, fillcolor=lightgrey, label=\"Función\"];\n";
+        for(int c = 1; c <= salaCine->totalColumnas; c++)
+            archivo << "    \"C" << c << "\" [style=filled, fillcolor=gold, label=\"Col " << c << "\"];\n";
+        for(int f = 1; f <= salaCine->totalFilas; f++)
+            archivo << "    \"F" << f << "\" [style=filled, fillcolor=gold, label=\"Fila " << f << "\"];\n";
 
-        // Para mantener el código manejable y cumplir la rúbrica gráfica, extraemos los nodos ocupados
-        if (salaCine->raiz != nullptr) {
-            NodoMatriz* filaActual = salaCine->raiz->abajo;
-            while(filaActual != nullptr) {
-                // Nodo Cabecera de Fila
-                archivo << "    \"F" << filaActual->fila << "\" [style=filled, fillcolor=gold, label=\"Fila " << filaActual->fila << "\"];\n";
-                archivo << "    Raiz -> \"F" << filaActual->fila << "\";\n";
+        // 2. Dibujar el Grid Interno (Círculos ocupados, Cajas vacías)
+        int ocupados = 0;
+        for(int f = 1; f <= salaCine->totalFilas; f++) {
+            for(int c = 1; c <= salaCine->totalColumnas; c++) {
+                bool estaOcupado = false;
+                std::string nombre = "";
 
-                NodoMatriz* colActual = filaActual->derecha;
-                while(colActual != nullptr) {
-                    // Nodo Cabecera de Columna
-                    archivo << "    \"C" << colActual->columna << "\" [style=filled, fillcolor=gold, label=\"Col " << colActual->columna << "\"];\n";
-                    archivo << "    Raiz -> \"C" << colActual->columna << "\";\n";
-
-                    // Nodo de Valor (Asiento Ocupado)
-                    archivo << "    \"A_" << filaActual->fila << "_" << colActual->columna << "\" [shape=circle, style=filled, fillcolor=tomato, label=\""
-                            << colActual->cliente << "\"];\n";
-
-                    // Conexiones de la matriz dispersa
-                    archivo << "    \"F" << filaActual->fila << "\" -> \"A_" << filaActual->fila << "_" << colActual->columna << "\" [dir=both];\n";
-                    archivo << "    \"C" << colActual->columna << "\" -> \"A_" << filaActual->fila << "_" << colActual->columna << "\" [dir=both];\n";
-
-                    colActual = colActual->derecha;
+                NodoMatriz* auxF = salaCine->buscarFila(f);
+                if(auxF != nullptr) {
+                    NodoMatriz* auxC = auxF->derecha;
+                    while(auxC != nullptr) {
+                        if(auxC->columna == c) {
+                            estaOcupado = true;
+                            nombre = auxC->cliente;
+                            ocupados++;
+                            break;
+                        }
+                        auxC = auxC->derecha;
+                    }
                 }
-                filaActual = filaActual->abajo;
+
+                if(estaOcupado) {
+                    // Rúbrica exige forma de CÍRCULO para los clientes
+                    archivo << "    \"A_" << f << "_" << c << "\" [shape=circle, style=filled, fillcolor=\"#ff6666\", label=\"" << nombre << "\"];\n";
+                } else {
+                    // Asientos vacíos invisibles pero que mantienen la estructura
+                    archivo << "    \"A_" << f << "_" << c << "\" [style=dashed, color=gray, fontcolor=transparent, label=\"\"];\n";
+                }
             }
         }
+
+        // 3. FORZAR LA CUADRÍCULA (Alineación Estricta)
+        archivo << "    { rank=same; Raiz; ";
+        for(int c = 1; c <= salaCine->totalColumnas; c++) archivo << "\"C" << c << "\"; ";
+        archivo << "}\n";
+
+        for(int f = 1; f <= salaCine->totalFilas; f++) {
+            archivo << "    { rank=same; \"F" << f << "\"; ";
+            for(int c = 1; c <= salaCine->totalColumnas; c++) archivo << "\"A_" << f << "_" << c << "\"; ";
+            archivo << "}\n";
+        }
+
+        // 4. EL TRUCO GRAPHVIZ: Líneas invisibles para sostener la estructura
+        archivo << "    Raiz";
+        for(int c = 1; c <= salaCine->totalColumnas; c++) archivo << " -> \"C" << c << "\"";
+        archivo << " [style=invis, weight=100];\n";
+
+        for(int f = 1; f <= salaCine->totalFilas; f++) {
+            archivo << "    \"F" << f << "\"";
+            for(int c = 1; c <= salaCine->totalColumnas; c++) archivo << " -> \"A_" << f << "_" << c << "\"";
+            archivo << " [style=invis, weight=100];\n";
+        }
+
+        archivo << "    Raiz";
+        for(int f = 1; f <= salaCine->totalFilas; f++) archivo << " -> \"F" << f << "\"";
+        archivo << " [style=invis, weight=100];\n";
+
+        for(int c = 1; c <= salaCine->totalColumnas; c++) {
+            archivo << "    \"C" << c << "\"";
+            for(int f = 1; f <= salaCine->totalFilas; f++) archivo << " -> \"A_" << f << "_" << c << "\"";
+            archivo << " [style=invis, weight=100];\n";
+        }
+
+        // 5. CONEXIONES REALES (Punteros) usando constraint=false para no romper la gravedad
+        if (salaCine->totalFilas > 0) archivo << "    Raiz -> \"F1\" [constraint=false];\n";
+        for(int f = 1; f < salaCine->totalFilas; f++) archivo << "    \"F" << f << "\" -> \"F" << (f+1) << "\" [dir=both, constraint=false];\n";
+
+        if (salaCine->totalColumnas > 0) archivo << "    Raiz -> \"C1\" [constraint=false];\n";
+        for(int c = 1; c < salaCine->totalColumnas; c++) archivo << "    \"C" << c << "\" -> \"C" << (c+1) << "\" [dir=both, constraint=false];\n";
+
+        for(int f = 1; f <= salaCine->totalFilas; f++) {
+            NodoMatriz* aux = salaCine->buscarFila(f);
+            if(aux != nullptr && aux->derecha != nullptr) {
+                archivo << "    \"F" << f << "\" -> \"A_" << f << "_" << aux->derecha->columna << "\" [dir=both, constraint=false];\n";
+                NodoMatriz* actual = aux->derecha;
+                while(actual->derecha != nullptr) {
+                    archivo << "    \"A_" << f << "_" << actual->columna << "\" -> \"A_" << f << "_" << actual->derecha->columna << "\" [dir=both, constraint=false];\n";
+                    actual = actual->derecha;
+                }
+            }
+        }
+
+        for(int c = 1; c <= salaCine->totalColumnas; c++) {
+            NodoMatriz* aux = salaCine->buscarColumna(c);
+            if(aux != nullptr && aux->abajo != nullptr) {
+                archivo << "    \"C" << c << "\" -> \"A_" << aux->abajo->fila << "_" << c << "\" [dir=both, constraint=false];\n";
+                NodoMatriz* actual = aux->abajo;
+                while(actual->abajo != nullptr) {
+                    archivo << "    \"A_" << actual->fila << "_" << c << "\" -> \"A_" << actual->abajo->fila << "_" << c << "\" [dir=both, constraint=false];\n";
+                    actual = actual->abajo;
+                }
+            }
+        }
+
+        // Estadísticas de sala
+        int libres = (salaCine->totalFilas * salaCine->totalColumnas) - ocupados;
+        archivo << "    Stats [shape=none, label=\"Asientos Libres: " << libres << "\\nAsientos Ocupados: " << ocupados
+                << "\\nTotal Asientos: " << (salaCine->totalFilas * salaCine->totalColumnas) << "\"];\n";
 
         archivo << "}\n";
         archivo.close();
 
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
-
-        QMessageBox::information(this, "Reporte Generado", "El reporte de la Matriz Dispersa se guardó exitosamente.");
+        QMessageBox::information(this, "Reporte Generado", "Reporte de la Matriz estructurada listo.");
     }
 }
