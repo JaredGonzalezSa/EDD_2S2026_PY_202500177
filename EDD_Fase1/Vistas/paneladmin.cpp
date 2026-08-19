@@ -14,6 +14,14 @@ PanelAdmin::PanelAdmin(QWidget *parent) :
     arbolCartelera = new ArbolBST();
     listaPromos = new ListaPromociones();
     listaSolicitudes = new ListaSolicitudes(); // Inicializamos la lista
+    //---------------matriz
+    listaSolicitudes = new ListaSolicitudes();
+    salaCine = new MatrizDispersa(); // Inicializamos la matriz dispersa
+
+    // Configuracion estetica de la tabla de la sala (Mapa de Asientos)
+    ui->tablaSala->setEditTriggers(QAbstractItemView::NoEditTriggers); // Solo lectura
+    ui->tablaSala->horizontalHeader()->setDefaultSectionSize(70); // Asientos cuadrados
+    ui->tablaSala->verticalHeader()->setDefaultSectionSize(70);
 
     // Datos de prueba ("quemados") simulando que clientes ya hicieron peticiones
     listaSolicitudes->registrarSolicitud("Juan Perez", "12345678", "Cumpleaños", "Reserva de sala para 20 ninos", "2026-10-15");
@@ -35,6 +43,7 @@ PanelAdmin::~PanelAdmin() {
     delete arbolCartelera;
     delete listaPromos;
     delete listaSolicitudes; // Liberamos memoria
+    delete salaCine;
 }
 
 // ==========================================================
@@ -236,6 +245,71 @@ void PanelAdmin::on_btnRechazarSolicitud_clicked() {
 }
 
 
+// ==========================================================
+// MÓDULO DE SALA DE CINE (MATRIZ DISPERSA)
+// ==========================================================
+
+void PanelAdmin::on_btnCrearSala_clicked() {
+    // Pedimos las dimensiones con ventanas emergentes
+    int filas = QInputDialog::getInt(this, "Configurar Sala", "Cantidad de Filas (Ej: 10):", 10, 1, 100);
+    int columnas = QInputDialog::getInt(this, "Configurar Sala", "Cantidad de Columnas (Ej: 10):", 10, 1, 100);
+
+    // Mandamos la orden a nuestra estructura de datos en C++
+    salaCine->crearFuncion(filas, columnas);
+
+    QMessageBox::information(this, "Sala Creada", "Se ha generado la matriz de " + QString::number(filas) + "x" + QString::number(columnas));
+
+    // Dibujamos el mapa visual
+    dibujarMatriz();
+}
+
+void PanelAdmin::dibujarMatriz() {
+    ui->tablaSala->clear(); // Limpiamos cualquier dibujo anterior
+
+    // Ajustamos el tamaño del Widget al tamaño de la matriz
+    ui->tablaSala->setRowCount(salaCine->totalFilas);
+    ui->tablaSala->setColumnCount(salaCine->totalColumnas);
+
+    // Ponemos los números 1, 2, 3... en las cabeceras de las filas y columnas
+    QStringList headersCol, headersRow;
+    for(int i = 1; i <= salaCine->totalColumnas; i++) headersCol << QString::number(i);
+    for(int i = 1; i <= salaCine->totalFilas; i++) headersRow << QString::number(i);
+
+    ui->tablaSala->setHorizontalHeaderLabels(headersCol);
+    ui->tablaSala->setVerticalHeaderLabels(headersRow);
+
+    // PASO 1: Pintar toda la sala como "Libre" (Verde)
+    for(int f = 0; f < salaCine->totalFilas; f++) {
+        for(int c = 0; c < salaCine->totalColumnas; c++) {
+            QTableWidgetItem *asientoVacio = new QTableWidgetItem("Libre");
+            asientoVacio->setBackground(QColor("#4CAF50")); // Verde éxito
+            asientoVacio->setForeground(QColor("white")); // Texto blanco
+            asientoVacio->setTextAlignment(Qt::AlignCenter);
+            ui->tablaSala->setItem(f, c, asientoVacio);
+        }
+    }
+
+    // PASO 2: Recorrer nuestra Matriz Dispersa y sobreescribir de "Ocupado" (Rojo) los nodos existentes
+    if(salaCine->raiz != nullptr) {
+        NodoMatriz* auxFila = salaCine->raiz->abajo;
+        while(auxFila != nullptr) {
+            NodoMatriz* auxCol = auxFila->derecha;
+            while(auxCol != nullptr) {
+                // NOTA: La matriz dispersa maneja índices 1, 2, 3...
+                // Pero el QTableWidget maneja índices 0, 1, 2... por eso restamos 1
+                QTableWidgetItem *asientoOcupado = new QTableWidgetItem(QString::fromStdString(auxCol->cliente));
+                asientoOcupado->setBackground(QColor("#E50914")); // Rojo Netflix
+                asientoOcupado->setForeground(QColor("white"));
+                asientoOcupado->setTextAlignment(Qt::AlignCenter);
+
+                ui->tablaSala->setItem(auxFila->fila - 1, auxCol->columna - 1, asientoOcupado);
+
+                auxCol = auxCol->derecha;
+            }
+            auxFila = auxFila->abajo;
+        }
+    }
+}
 
 
 

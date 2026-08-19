@@ -7,6 +7,7 @@
 #include "Estructuras/arbolbst.h"
 #include "Estructuras/listapromociones.h"
 #include "Estructuras/listasolicitudes.h" // NUEVO
+#include "Estructuras/matrizdispersa.h" // NUEVO
 
 namespace Ui {
 class PanelAdmin;
@@ -29,11 +30,14 @@ private slots:
     void on_btnAceptarSolicitud_clicked();
     void on_btnRechazarSolicitud_clicked();
 
+    void on_btnCrearSala_clicked();
+
 private:
     Ui::PanelAdmin *ui;
     ArbolBST *arbolCartelera;
     ListaPromociones *listaPromos;
     ListaSolicitudes *listaSolicitudes; // NUEVO backend
+    MatrizDispersa *salaCine;
 
     void actualizarTabla();
     void inordenTabla(NodoBST* nodo, int& fila);
@@ -41,6 +45,7 @@ private:
 
     // NUEVO Método actualizador
     void actualizarPanelSolicitudes();
+    void dibujarMatriz();
 };
 
 #endif // PANELADMIN_H

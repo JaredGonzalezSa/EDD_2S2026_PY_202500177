@@ -16,8 +16,8 @@
   <widget class="QPushButton" name="btnCargaMasiva">
    <property name="geometry">
     <rect>
-     <x>440</x>
-     <y>180</y>
+     <x>10</x>
+     <y>220</y>
      <width>151</width>
      <height>51</height>
     </rect>
@@ -30,17 +30,17 @@
    <property name="geometry">
     <rect>
      <x>10</x>
-     <y>240</y>
-     <width>581</width>
-     <height>281</height>
+     <y>270</y>
+     <width>491</width>
+     <height>251</height>
     </rect>
    </property>
   </widget>
   <widget class="QPushButton" name="btnAgregarPromo">
    <property name="geometry">
     <rect>
-     <x>230</x>
-     <y>40</y>
+     <x>10</x>
+     <y>120</y>
      <width>151</width>
      <height>51</height>
     </rect>
@@ -52,8 +52,8 @@
   <widget class="QPushButton" name="btnAgregarBeneficio">
    <property name="geometry">
     <rect>
-     <x>230</x>
-     <y>160</y>
+     <x>180</x>
+     <y>120</y>
      <width>151</width>
      <height>51</height>
     </rect>
@@ -65,10 +65,10 @@
   <widget class="QListWidget" name="listaVisualBeneficios">
    <property name="geometry">
     <rect>
-     <x>10</x>
-     <y>130</y>
-     <width>211</width>
-     <height>101</height>
+     <x>170</x>
+     <y>10</y>
+     <width>161</width>
+     <height>111</height>
     </rect>
    </property>
   </widget>
@@ -77,7 +77,7 @@
     <rect>
      <x>10</x>
      <y>10</y>
-     <width>211</width>
+     <width>161</width>
      <height>111</height>
     </rect>
    </property>
@@ -85,8 +85,8 @@
   <widget class="QLabel" name="lblTotalSolicitudes">
    <property name="geometry">
     <rect>
-     <x>390</x>
-     <y>10</y>
+     <x>510</x>
+     <y>320</y>
      <width>181</width>
      <height>20</height>
     </rect>
@@ -104,8 +104,8 @@
   <widget class="QLabel" name="lblDetalleSolicitud">
    <property name="geometry">
     <rect>
-     <x>390</x>
-     <y>30</y>
+     <x>510</x>
+     <y>340</y>
      <width>331</width>
      <height>141</height>
     </rect>
@@ -128,8 +128,8 @@
   <widget class="QPushButton" name="btnAceptarSolicitud">
    <property name="geometry">
     <rect>
-     <x>730</x>
-     <y>50</y>
+     <x>570</x>
+     <y>480</y>
      <width>91</width>
      <height>31</height>
     </rect>
@@ -141,14 +141,37 @@
   <widget class="QPushButton" name="btnRechazarSolicitud">
    <property name="geometry">
     <rect>
-     <x>730</x>
-     <y>90</y>
+     <x>680</x>
+     <y>480</y>
      <width>91</width>
      <height>31</height>
     </rect>
    </property>
    <property name="text">
     <string>Rechazar</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnCrearSala">
+   <property name="geometry">
+    <rect>
+     <x>510</x>
+     <y>260</y>
+     <width>141</width>
+     <height>51</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Crear Nueva Sala</string>
+   </property>
+  </widget>
+  <widget class="QTableWidget" name="tablaSala">
+   <property name="geometry">
+    <rect>
+     <x>340</x>
+     <y>10</y>
+     <width>501</width>
+     <height>251</height>
+    </rect>
    </property>
   </widget>
  </widget>
