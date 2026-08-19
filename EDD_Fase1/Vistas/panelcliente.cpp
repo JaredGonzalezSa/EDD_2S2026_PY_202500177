@@ -3,6 +3,7 @@
 #include <QMessageBox>
 #include <QInputDialog>
 #include <QStringList>
+#include <QDate> // Para obtener la fecha automática de la solicitud
 
 PanelCliente::PanelCliente(QWidget *parent) :
     QWidget(parent),
@@ -51,6 +52,19 @@ void PanelCliente::refrescarInterfaz() {
 
     // 2. Dibujar Matriz de Asientos
     dibujarMatrizCliente();
+
+    // 3. NUEVO: Cargar Promociones Activas
+    ui->listaPromosCliente->clear();
+    ui->listaBeneficiosCliente->clear();
+    if(listaPromos->primero != nullptr) {
+        NodoPromocion* aux = listaPromos->primero;
+        do {
+            // Mostramos código, nombre y la vigencia
+            QString itemVisual = QString::fromStdString(aux->promocion.codigo + " - " + aux->promocion.nombre + " (Válido: " + aux->promocion.vigencia + ")");
+            ui->listaPromosCliente->addItem(itemVisual);
+            aux = aux->siguiente;
+        } while (aux != listaPromos->primero);
+    }
 }
 
 void PanelCliente::inordenTablaCliente(NodoBST* nodo, int& fila) {
@@ -199,4 +213,91 @@ void PanelCliente::on_btnCancelarReserva_clicked() {
 
 void PanelCliente::on_btnCerrarSesion_clicked() {
     emit salirAlLogin(); // Dispara la señal
+}
+
+
+
+// ==========================================================
+// MÓDULO DE PROMOCIONES (CLIENTE)
+// ==========================================================
+void PanelCliente::on_listaPromosCliente_itemClicked(QListWidgetItem *item) {
+    ui->listaBeneficiosCliente->clear();
+
+    QString codPromo = item->text().split(" - ").first();
+
+    NodoPromocion* aux = listaPromos->primero;
+    if(aux == nullptr) return;
+
+    // Recorremos la Lista Circular de Listas
+    do {
+        if(aux->promocion.codigo == codPromo.toStdString()) {
+            NodoBeneficio* auxBen = aux->promocion.beneficios->primero;
+            while(auxBen != nullptr) {
+                QString textoBen = QString::fromStdString("[" + auxBen->beneficio.tipo + "] " + auxBen->beneficio.descripcion + " | Valor: " + auxBen->beneficio.valor);
+                ui->listaBeneficiosCliente->addItem(textoBen);
+                auxBen = auxBen->siguiente;
+            }
+            break;
+        }
+        aux = aux->siguiente;
+    } while (aux != listaPromos->primero);
+}
+
+// ==========================================================
+// MÓDULO DE SOLICITUDES ESPECIALES (CLIENTE)
+// ==========================================================
+void PanelCliente::on_btnCrearSolicitud_clicked() {
+    QString nombre = QInputDialog::getText(this, "Nueva Solicitud", "Su Nombre:");
+    if(nombre.isEmpty()) return;
+
+    QString telefono = QInputDialog::getText(this, "Nueva Solicitud", "Teléfono de contacto:");
+    if(telefono.isEmpty()) return;
+
+    // Usamos un combobox emergente para el tipo de solicitud
+    QStringList tipos = {"Cumpleaños", "Aniversario", "Requerimiento especial", "Queja", "Sugerencia"};
+    QString tipo = QInputDialog::getItem(this, "Nueva Solicitud", "Tipo de solicitud:", tipos, 0, false);
+
+    QString descripcion = QInputDialog::getText(this, "Nueva Solicitud", "Descripción detallada:");
+
+    // Obtenemos la fecha actual del sistema
+    QString fecha = QDate::currentDate().toString("yyyy-MM-dd");
+
+    // Registramos en la Lista Circular Doblemente Enlazada
+    listaSolicitudes->registrarSolicitud(nombre.toStdString(), telefono.toStdString(), tipo.toStdString(), descripcion.toStdString(), fecha.toStdString());
+
+    QMessageBox::information(this, "Enviado", "Su solicitud ha sido registrada con éxito y está 'Pendiente' de revisión por el administrador.");
+}
+
+void PanelCliente::on_btnConsultarSolicitud_clicked() {
+    QString telefono = QInputDialog::getText(this, "Consultar Solicitud", "Ingrese el teléfono con el que registró la solicitud:");
+    if(telefono.isEmpty()) return;
+
+    if (listaSolicitudes->primero == nullptr) {
+        QMessageBox::warning(this, "Sin resultados", "No hay solicitudes registradas en el sistema.");
+        return;
+    }
+
+    NodoSolicitud* aux = listaSolicitudes->primero;
+    bool encontrada = false;
+    QString resultados = "--- Sus Solicitudes ---\n\n";
+
+    // Recorremos buscando coincidencias por teléfono
+    do {
+        if (aux->solicitud.telefono == telefono.toStdString()) {
+            resultados += "No. Solicitud: " + QString::number(aux->solicitud.id) + "\n";
+            resultados += "Tipo: " + QString::fromStdString(aux->solicitud.tipo) + "\n";
+            resultados += "Descripción: " + QString::fromStdString(aux->solicitud.descripcion) + "\n";
+            resultados += "Fecha: " + QString::fromStdString(aux->solicitud.fecha) + "\n";
+            resultados += "ESTADO: " + QString::fromStdString(aux->solicitud.estado) + "\n";
+            resultados += "------------------------\n";
+            encontrada = true;
+        }
+        aux = aux->siguiente;
+    } while (aux != listaSolicitudes->primero);
+
+    if (encontrada) {
+        QMessageBox::information(this, "Estado de Solicitudes", resultados);
+    } else {
+        QMessageBox::warning(this, "No Encontrada", "No se encontraron solicitudes asociadas al número " + telefono);
+    }
 }
