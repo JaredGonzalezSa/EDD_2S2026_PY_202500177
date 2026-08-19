@@ -86,3 +86,47 @@ void ArbolBST::cargarDesdeCSV(string ruta) {
     archivo.close();
     cout << "Exito: Carga masiva completada correctamente." << endl;
 }
+
+
+// ==========================================================
+// ELIMINACIÓN EN EL ÁRBOL BST
+// ==========================================================
+
+void ArbolBST::eliminar(string codigo) {
+    raiz = eliminarRecursivo(raiz, codigo);
+}
+
+NodoBST* ArbolBST::encontrarMinimo(NodoBST* nodo) {
+    NodoBST* actual = nodo;
+    while (actual && actual->izquierdo != nullptr) {
+        actual = actual->izquierdo;
+    }
+    return actual;
+}
+
+NodoBST* ArbolBST::eliminarRecursivo(NodoBST* nodo, string codigo) {
+    if (nodo == nullptr) return nodo;
+
+    // Buscar el nodo
+    if (codigo < nodo->pelicula.codigo) {
+        nodo->izquierdo = eliminarRecursivo(nodo->izquierdo, codigo);
+    } else if (codigo > nodo->pelicula.codigo) {
+        nodo->derecho = eliminarRecursivo(nodo->derecho, codigo);
+    } else {
+        // Nodo encontrado. Caso 1: Sin hijos o un solo hijo
+        if (nodo->izquierdo == nullptr) {
+            NodoBST* temp = nodo->derecho;
+            delete nodo;
+            return temp;
+        } else if (nodo->derecho == nullptr) {
+            NodoBST* temp = nodo->izquierdo;
+            delete nodo;
+            return temp;
+        }
+        // Caso 2: Dos hijos. Obtener el sucesor inorden (el menor del subárbol derecho)
+        NodoBST* temp = encontrarMinimo(nodo->derecho);
+        nodo->pelicula = temp->pelicula; // Copiar los datos del sucesor
+        nodo->derecho = eliminarRecursivo(nodo->derecho, temp->pelicula.codigo); // Eliminar el sucesor
+    }
+    return nodo;
+}

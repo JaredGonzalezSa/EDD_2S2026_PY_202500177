@@ -31,7 +31,8 @@ PanelAdmin::PanelAdmin(QWidget *parent) :
     ui->tablaCartelera->setColumnCount(8);
     QStringList headers = {"CÓDIGO", "TÍTULO", "GÉNERO", "DURACIÓN", "CLASIF", "IDIOMA", "ESTRENO", "FIN"};
     ui->tablaCartelera->setHorizontalHeaderLabels(headers);
-    ui->tablaCartelera->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    // Permite al usuario arrastrar el ancho de las columnas manualmente
+    ui->tablaCartelera->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     ui->tablaCartelera->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
     // Llamamos a la funcion para pintar la primera solicitud
@@ -66,6 +67,9 @@ void PanelAdmin::actualizarTabla() {
     inordenTabla(arbolCartelera->raiz, filaActual);
 }
 
+// ==========================================================
+// MODIFICACIÓN: Alertas de Cartelera
+// ==========================================================
 void PanelAdmin::inordenTabla(NodoBST* nodo, int& fila) {
     if (nodo != nullptr) {
         inordenTabla(nodo->izquierdo, fila);
@@ -79,8 +83,23 @@ void PanelAdmin::inordenTabla(NodoBST* nodo, int& fila) {
         ui->tablaCartelera->setItem(fila, 5, new QTableWidgetItem(QString::fromStdString(nodo->pelicula.idioma)));
         ui->tablaCartelera->setItem(fila, 6, new QTableWidgetItem(QString::fromStdString(nodo->pelicula.fecha_estreno)));
         ui->tablaCartelera->setItem(fila, 7, new QTableWidgetItem(QString::fromStdString(nodo->pelicula.fecha_fin)));
-        fila++;
 
+        // LÓGICA DE ALERTA: Colorear si faltan menos de 7 días
+        QDate fechaFin = QDate::fromString(QString::fromStdString(nodo->pelicula.fecha_fin), "yyyy-MM-dd");
+        QDate hoy = QDate::currentDate(); // Toma la fecha del sistema Windows
+
+        if (fechaFin.isValid()) {
+            qint64 diasRestantes = hoy.daysTo(fechaFin);
+            // Si faltan entre 0 y 7 días, se resalta la fila
+            if (diasRestantes >= 0 && diasRestantes <= 7) {
+                for(int i = 0; i < 8; i++) {
+                    ui->tablaCartelera->item(fila, i)->setBackground(QColor("#B8860B")); // Color Mostaza/Alerta
+                    ui->tablaCartelera->item(fila, i)->setForeground(QColor("white"));
+                }
+            }
+        }
+
+        fila++;
         inordenTabla(nodo->derecho, fila);
     }
 }
@@ -159,10 +178,6 @@ void PanelAdmin::on_listaVisualPromos_itemClicked(QListWidgetItem *item) {
         aux = aux->siguiente;
     } while (aux != listaPromos->primero);
 }
-
-
-
-
 
 // ==========================================================
 // MÓDULO DE SOLICITUDES ESPECIALES
@@ -250,16 +265,19 @@ void PanelAdmin::on_btnRechazarSolicitud_clicked() {
 // ==========================================================
 
 void PanelAdmin::on_btnCrearSala_clicked() {
-    // Pedimos las dimensiones con ventanas emergentes
-    int filas = QInputDialog::getInt(this, "Configurar Sala", "Cantidad de Filas (Ej: 10):", 10, 1, 100);
-    int columnas = QInputDialog::getInt(this, "Configurar Sala", "Cantidad de Columnas (Ej: 10):", 10, 1, 100);
+    int filas = QInputDialog::getInt(this, "Configurar Sala", "Cantidad de Filas:", 10, 1, 100);
+    int columnas = QInputDialog::getInt(this, "Configurar Sala", "Cantidad de Columnas:", 10, 1, 100);
 
-    // Mandamos la orden a nuestra estructura de datos en C++
     salaCine->crearFuncion(filas, columnas);
 
-    QMessageBox::information(this, "Sala Creada", "Se ha generado la matriz de " + QString::number(filas) + "x" + QString::number(columnas));
+    // ---- INYECCIÓN DE PRUEBA ----
+    // Ocupamos los asientos [2,3] y [4,5] automáticamente para probar
+    salaCine->reservar(2, 3, "Juan (Prueba)");
+    salaCine->reservar(4, 5, "Maria (Test)");
+    // -----------------------------
 
-    // Dibujamos el mapa visual
+    QMessageBox::information(this, "Sala Creada", "Matriz de " + QString::number(filas) + "x" + QString::number(columnas) + " generada.\nSe añadieron 2 asientos ocupados de prueba (Rojos).");
+
     dibujarMatriz();
 }
 
@@ -311,7 +329,60 @@ void PanelAdmin::dibujarMatriz() {
     }
 }
 
+// MÓDULO DE PELÍCULAS
+void PanelAdmin::on_btnAgregarPelicula_clicked() {
+    QString cod = QInputDialog::getText(this, "Agregar", "Código (Ej: P005):");
+    if(cod.isEmpty()) return; // Si el usuario cancela, detenemos todo
 
+    QString tit = QInputDialog::getText(this, "Agregar", "Título:");
+    QString gen = QInputDialog::getText(this, "Agregar", "Género:");
+    int dur = QInputDialog::getInt(this, "Agregar", "Duración (minutos):", 120, 1, 500);
+    QString clas = QInputDialog::getText(this, "Agregar", "Clasificación (Ej: B15):");
+    QString idio = QInputDialog::getText(this, "Agregar", "Idioma:");
+    QString est = QInputDialog::getText(this, "Agregar", "Fecha Estreno (AAAA-MM-DD):");
+    QString fin = QInputDialog::getText(this, "Agregar", "Fecha Fin (AAAA-MM-DD):");
+
+    // Instanciamos con todos los datos y lo metemos al BST
+    Pelicula p(cod.toStdString(), tit.toStdString(), gen.toStdString(), dur,
+               clas.toStdString(), idio.toStdString(), est.toStdString(), fin.toStdString());
+
+    arbolCartelera->insertar(p);
+    actualizarTabla();
+    QMessageBox::information(this, "Éxito", "Película agregada al árbol BST.");
+}
+
+void PanelAdmin::on_btnEliminarPelicula_clicked() {
+    // 1. Verificar qué fila seleccionó el usuario con el mouse
+    int filaSeleccionada = ui->tablaCartelera->currentRow();
+
+    if (filaSeleccionada < 0) {
+        QMessageBox::warning(this, "Atención", "Debe hacer clic en una película de la tabla primero.");
+        return;
+    }
+
+    // 2. Extraer el código exacto de la columna 0 de esa fila
+    QString cod = ui->tablaCartelera->item(filaSeleccionada, 0)->text();
+
+    // 3. Confirmación por seguridad
+    QMessageBox::StandardButton resp = QMessageBox::question(this, "Confirmar",
+                                                             "¿Seguro que desea eliminar la película " + cod + "?",
+                                                             QMessageBox::Yes | QMessageBox::No);
+
+    if(resp == QMessageBox::Yes) {
+        arbolCartelera->eliminar(cod.toStdString()); // Llamamos a la lógica del BST
+        actualizarTabla(); // Refrescamos la UI
+        QMessageBox::information(this, "Éxito", "Película eliminada correctamente.");
+    }
+}
+
+void PanelAdmin::on_btnLiberarAsiento_clicked() {
+    int fila = QInputDialog::getInt(this, "Liberar", "Fila del asiento:", 1, 1, 100);
+    int col = QInputDialog::getInt(this, "Liberar", "Columna del asiento:", 1, 1, 100);
+
+    // Llamamos al método que ya habíamos creado en la clase MatrizDispersa
+    salaCine->cancelar(fila, col);
+    dibujarMatriz(); // Refrescamos el mapa visual
+}
 
 
 

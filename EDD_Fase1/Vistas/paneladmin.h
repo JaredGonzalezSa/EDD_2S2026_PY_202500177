@@ -8,6 +8,8 @@
 #include "Estructuras/listapromociones.h"
 #include "Estructuras/listasolicitudes.h" // NUEVO
 #include "Estructuras/matrizdispersa.h" // NUEVO
+#include <QDate>
+
 
 namespace Ui {
 class PanelAdmin;
@@ -31,6 +33,10 @@ private slots:
     void on_btnRechazarSolicitud_clicked();
 
     void on_btnCrearSala_clicked();
+
+    void on_btnAgregarPelicula_clicked();
+    void on_btnEliminarPelicula_clicked();
+    void on_btnLiberarAsiento_clicked();
 
 private:
     Ui::PanelAdmin *ui;

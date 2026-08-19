@@ -14,6 +14,9 @@ private:
     NodoBST* insertarRecursivo(NodoBST* nodo, Pelicula p);
     void inordenRecursivo(NodoBST* nodo);
 
+    NodoBST* eliminarRecursivo(NodoBST* nodo, string codigo); // NUEVO
+    NodoBST* encontrarMinimo(NodoBST* nodo); // NUEVO
+
 public:
     NodoBST* raiz;
     ArbolBST();
@@ -22,6 +25,7 @@ public:
     void insertar(Pelicula p);
     void mostrarInorden();
     void cargarDesdeCSV(string ruta);
+    void eliminar(string codigo); // NUEVO
 };
 
 #endif // ARBOLBST_H
