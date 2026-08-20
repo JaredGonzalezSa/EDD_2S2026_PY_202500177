@@ -66,6 +66,7 @@ private:
     void dibujarMatriz();
 
     void escribirNodoDOT(NodoBST* nodo, std::ofstream& archivo);
+    void mostrarVisorImagen(QString rutaImagen); // <<< NUEVA FUNCIÓN
 };
 
 #endif // PANELADMIN_H

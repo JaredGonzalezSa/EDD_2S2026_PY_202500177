@@ -6,6 +6,13 @@
 #include <QStringList>
 #include <cstdlib> // Necesario para la función system()
 #include <QDateTime> // NUEVO: Para generar el timestamp
+#include <QDesktopServices> // Para abrir archivos en Windows
+#include <QUrl>             // Para formatear la ruta del archivo
+#include <QDialog>
+#include <QVBoxLayout>
+#include <QScrollArea>
+#include <QLabel>
+#include <QPixmap>
 
 PanelAdmin::PanelAdmin(QWidget *parent) :
     QWidget(parent),
@@ -455,6 +462,8 @@ void PanelAdmin::on_btnReporteCartelera_clicked() {
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
 
+        QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
+        mostrarVisorImagen(rutaPNG);
         QMessageBox::information(this, "Reporte Generado", "El reporte se guardó exitosamente");
     }
 }
@@ -501,7 +510,8 @@ void PanelAdmin::on_btnReporteSolicitudes_clicked() {
 
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
-
+        QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
+        mostrarVisorImagen(rutaPNG);
         QMessageBox::information(this, "Reporte Generado", "El reporte de solicitudes se guardó exitosamente");
     }
 }
@@ -582,6 +592,8 @@ void PanelAdmin::on_btnReportePromociones_clicked() {
 
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
+        mostrarVisorImagen(rutaPNG);
         QMessageBox::information(this, "Reporte Generado", "Reporte de Promociones actualizado.");
     }
 }
@@ -718,6 +730,8 @@ void PanelAdmin::on_btnReporteMatriz_clicked() {
 
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
+        mostrarVisorImagen(rutaPNG);
         QMessageBox::information(this, "Reporte Generado", "Matriz Ortogonal Perfecta Generada.");
     }
 }
@@ -730,4 +744,33 @@ void PanelAdmin::on_btnEliminarFuncion_clicked() {
         dibujarMatriz(); // Limpia la tabla visual
         QMessageBox::information(this, "Éxito", "La función ha sido eliminada.");
     }
+}
+// ==========================================================
+// VISOR DE IMÁGENES INTEGRADO (CUMPLE RÚBRICA)
+// ==========================================================
+void PanelAdmin::mostrarVisorImagen(QString rutaImagen) {
+    // 1. Creamos una ventana emergente tipo Diálogo
+    QDialog *visor = new QDialog(this);
+    visor->setWindowTitle("Visor de Reportes Graphviz - CinemaUsac");
+    visor->resize(900, 700); // Un tamaño amplio para ver bien
+
+    // 2. Creamos los contenedores
+    QVBoxLayout *layout = new QVBoxLayout(visor);
+    QScrollArea *scrollArea = new QScrollArea(visor);
+    QLabel *labelImagen = new QLabel();
+
+    // 3. Cargamos la imagen generada
+    QPixmap pixmap(rutaImagen);
+    labelImagen->setPixmap(pixmap);
+    labelImagen->setAlignment(Qt::AlignCenter);
+
+    // 4. Armamos la ventana con Scroll por si la imagen es gigante
+    scrollArea->setWidget(labelImagen);
+    scrollArea->setWidgetResizable(true);
+
+    layout->addWidget(scrollArea);
+    visor->setLayout(layout);
+
+    // 5. Mostramos la ventana
+    visor->exec();
 }
