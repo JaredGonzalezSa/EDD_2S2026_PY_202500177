@@ -1,4 +1,5 @@
 #include "gestorjson.h"
+#include <QDate>
 
 // ==========================================================
 // 1. CARGA MASIVA DE PELÍCULAS Y FUNCIONES
@@ -14,22 +15,58 @@ void GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL
     if (doc.isNull() || !doc.isObject()) return;
 
     QJsonObject root = doc.object();
+    QString erroresEncontrados = "";
+
     if (root.contains("peliculas") && root["peliculas"].isArray()) {
         QJsonArray arregloPeliculas = root["peliculas"].toArray();
 
         for (int i = 0; i < arregloPeliculas.size(); i++) {
             QJsonObject objPeli = arregloPeliculas[i].toObject();
+            
+            // VALIDACIONES DE INTEGRIDAD DE PELÍCULA
+            QString cod = objPeli["codigo"].toString();
+            QString fEstreno = objPeli["fecha_estreno"].toString();
+            QString fFin = objPeli["fecha_fin"].toString();
+            int duracion = objPeli["duracion"].toInt();
+
+            bool valido = true;
+            
+            // Validar código (P + 3 números)
+            if (cod.length() != 4 || cod[0] != 'P' || !cod.mid(1).toInt()) { // toInt() falla si no son números o es 000, pero bueno, validación básica
+                bool isNum;
+                cod.mid(1).toInt(&isNum);
+                if(!isNum) {
+                    erroresEncontrados += "Pelicula Rechazada: ID inválido -> " + cod + "\n";
+                    valido = false;
+                }
+            }
+            
+            // Validar Duracion
+            if(duracion <= 0) {
+                erroresEncontrados += "Pelicula Rechazada (" + cod + "): Duración inválida\n";
+                valido = false;
+            }
+
+            // Validar fechas
+            QDate dateEstreno = QDate::fromString(fEstreno, "yyyy-MM-dd");
+            QDate dateFin = QDate::fromString(fFin, "yyyy-MM-dd");
+            if(!dateEstreno.isValid() || !dateFin.isValid()) {
+                erroresEncontrados += "Pelicula Rechazada (" + cod + "): Formato de fecha inválido\n";
+                valido = false;
+            }
+
+            if(!valido) continue; // Salta a la siguiente película si esta no es válida
 
             // Insertamos la Película en el BST
             Pelicula p(
-                objPeli["codigo"].toString().toStdString(),
+                cod.toStdString(),
                 objPeli["titulo"].toString().toStdString(),
                 objPeli["genero"].toString().toStdString(),
-                objPeli["duracion"].toInt(),
+                duracion,
                 objPeli["clasificacion"].toString().toStdString(),
                 objPeli["idioma"].toString().toStdString(),
-                objPeli["fecha_estreno"].toString().toStdString(),
-                objPeli["fecha_fin"].toString().toStdString()
+                fEstreno.toStdString(),
+                fFin.toStdString()
                 );
             bst->insertar(p);
 
@@ -56,6 +93,10 @@ void GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL
                 }
             }
         }
+    }
+    
+    if(!erroresEncontrados.isEmpty()) {
+        QMessageBox::warning(nullptr, "Errores en Carga Masiva (Películas)", "Se omitieron los siguientes registros por formato inválido:\n\n" + erroresEncontrados);
     }
 }
 

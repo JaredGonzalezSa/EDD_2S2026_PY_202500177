@@ -782,6 +782,7 @@ void PanelAdmin::on_btnReporteFunciones_clicked() {
 
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
         mostrarVisorImagen(rutaPNG);
     }
 }
@@ -835,6 +836,7 @@ void PanelAdmin::on_btnReporteClientes_clicked() {
 
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
         mostrarVisorImagen(rutaPNG);
     }
 }
@@ -878,6 +880,7 @@ void PanelAdmin::on_btnReporteReservas_clicked() {
 
         QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
         system(comando.toStdString().c_str());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
         mostrarVisorImagen(rutaPNG);
     }
 }
