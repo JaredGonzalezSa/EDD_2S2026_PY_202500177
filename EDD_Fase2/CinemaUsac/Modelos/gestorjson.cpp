@@ -4,15 +4,15 @@
 // ==========================================================
 // 1. CARGA MASIVA DE PELÍCULAS Y FUNCIONES
 // ==========================================================
-void GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl) {
+bool GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl) {
     QFile archivo(ruta);
-    if (!archivo.open(QIODevice::ReadOnly)) return;
+    if (!archivo.open(QIODevice::ReadOnly)) return false;
 
     QByteArray datos = archivo.readAll();
     archivo.close();
 
     QJsonDocument doc = QJsonDocument::fromJson(datos);
-    if (doc.isNull() || !doc.isObject()) return;
+    if (doc.isNull() || !doc.isObject()) return false;
 
     QJsonObject root = doc.object();
     QString erroresEncontrados = "";
@@ -93,25 +93,26 @@ void GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL
                 }
             }
         }
+        if(!erroresEncontrados.isEmpty()) {
+            QMessageBox::warning(nullptr, "Errores en Carga Masiva (Películas)", "Se omitieron los siguientes registros por formato inválido:\n\n" + erroresEncontrados);
+        }
+        return true;
     }
-    
-    if(!erroresEncontrados.isEmpty()) {
-        QMessageBox::warning(nullptr, "Errores en Carga Masiva (Películas)", "Se omitieron los siguientes registros por formato inválido:\n\n" + erroresEncontrados);
-    }
+    return false;
 }
 
 // ==========================================================
 // 2. CARGA MASIVA DE CLIENTES Y RESERVAS
 // ==========================================================
-void GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash) {
+bool GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash) {
     QFile archivo(ruta);
-    if (!archivo.open(QIODevice::ReadOnly)) return;
+    if (!archivo.open(QIODevice::ReadOnly)) return false;
 
     QByteArray datos = archivo.readAll();
     archivo.close();
 
     QJsonDocument doc = QJsonDocument::fromJson(datos);
-    if (doc.isNull() || !doc.isObject()) return;
+    if (doc.isNull() || !doc.isObject()) return false;
 
     QJsonObject root = doc.object();
     if (root.contains("clientes") && root["clientes"].isArray()) {
@@ -178,7 +179,9 @@ void GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash
             // Ahora sí, insertamos el cliente al Árbol B con sus referencias listas
             arbolB->insertar(c);
         }
+        return true;
     }
+    return false;
 }
 // ==========================================================
 // 3. GUARDAR EL ESTADO DE LA MATRIZ (PERSISTENCIA)

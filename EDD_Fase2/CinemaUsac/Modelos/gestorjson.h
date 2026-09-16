@@ -20,8 +20,8 @@
 class GestorJSON {
 public:
     // Cargas Masivas
-    static void cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl);
-    static void cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
+    static bool cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl);
+    static bool cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
 
     // Persistencia de la Matriz Dispersa por Función
     static void persistirMatrizFuncion(Funcion f, MatrizDispersa* matriz);

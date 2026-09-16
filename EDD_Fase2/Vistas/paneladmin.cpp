@@ -79,11 +79,14 @@ void PanelAdmin::on_btnCargaMasiva_clicked() {
     // Cambiamos el filtro a .json
     QString rutaArchivo = QFileDialog::getOpenFileName(this, "Seleccionar Archivo JSON", "", "JSON Files (*.json)");
     if(!rutaArchivo.isEmpty()) {
-        // Llamamos a nuestro Gestor Estático
-        GestorJSON::cargarPeliculasYFunciones(rutaArchivo, arbolCartelera, arbolFunciones);
-
-        QMessageBox::information(this, "Éxito", "Carga masiva de Películas y Funciones completada.");
-        actualizarTabla(); // Tu función existente que dibuja el inorden
+        bool exito = GestorJSON::cargarPeliculasYFunciones(rutaArchivo, arbolCartelera, arbolFunciones);
+        
+        if (exito) {
+            QMessageBox::information(this, "Éxito", "Carga masiva de Películas y Funciones completada.");
+            actualizarTabla(); // Tu función existente que dibuja el inorden
+        } else {
+            QMessageBox::critical(this, "Error", "El archivo seleccionado no tiene el formato correcto o no contiene películas.");
+        }
     }
 }
 
@@ -93,9 +96,13 @@ void PanelAdmin::on_btnCargaMasiva_clicked() {
 void PanelAdmin::on_btnCargaMasivaClientes_clicked() {
     QString rutaArchivo = QFileDialog::getOpenFileName(this, "Seleccionar Archivo JSON", "", "JSON Files (*.json)");
     if(!rutaArchivo.isEmpty()) {
-        GestorJSON::cargarClientesYReservas(rutaArchivo, arbolClientes, tablaReservas);
-
-        QMessageBox::information(this, "Éxito", "Carga masiva de Clientes y Reservas completada.");
+        bool exito = GestorJSON::cargarClientesYReservas(rutaArchivo, arbolClientes, tablaReservas);
+        
+        if (exito) {
+            QMessageBox::information(this, "Éxito", "Carga masiva de Clientes y Reservas completada.");
+        } else {
+            QMessageBox::critical(this, "Error", "El archivo seleccionado no tiene el formato correcto o no contiene clientes.");
+        }
     }
 }
 
