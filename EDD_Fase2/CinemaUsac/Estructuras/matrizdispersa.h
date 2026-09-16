@@ -25,6 +25,7 @@ public:
     // Métodos principales de reserva
     void reservar(int f, int c, string cliente);
     void cancelar(int f, int c);
+    void verificaEspacio(int f, int c);
     void eliminarFuncion(); // NUEVO: Para borrar toda la sala
 };
 

@@ -1,0 +1,116 @@
+#include "arbolavl.h"
+
+ArbolAVL::ArbolAVL() {
+    raiz = nullptr;
+}
+
+// ================= FUNCIONES UTILITARIAS =================
+int ArbolAVL::altura(NodoAVL* N) {
+    if (N == nullptr) return 0;
+    return N->altura;
+}
+
+int ArbolAVL::maximo(int a, int b) {
+    return (a > b) ? a : b;
+}
+
+int ArbolAVL::obtenerBalance(NodoAVL* N) {
+    if (N == nullptr) return 0;
+    return altura(N->izquierdo) - altura(N->derecho);
+}
+
+// ================= ROTACIONES =================
+NodoAVL* ArbolAVL::rotacionDerecha(NodoAVL* y) {
+    NodoAVL* x = y->izquierdo;
+    NodoAVL* T2 = x->derecho;
+
+    // Realizar rotación
+    x->derecho = y;
+    y->izquierdo = T2;
+
+    // Actualizar alturas
+    y->altura = maximo(altura(y->izquierdo), altura(y->derecho)) + 1;
+    x->altura = maximo(altura(x->izquierdo), altura(x->derecho)) + 1;
+
+    return x; // Nueva raíz del subárbol
+}
+
+NodoAVL* ArbolAVL::rotacionIzquierda(NodoAVL* x) {
+    NodoAVL* y = x->derecho;
+    NodoAVL* T2 = y->izquierdo;
+
+    // Realizar rotación
+    y->izquierdo = x;
+    x->derecho = T2;
+
+    // Actualizar alturas
+    x->altura = maximo(altura(x->izquierdo), altura(x->derecho)) + 1;
+    y->altura = maximo(altura(y->izquierdo), altura(y->derecho)) + 1;
+
+    return y; // Nueva raíz del subárbol
+}
+
+// ================= INSERCIÓN =================
+void ArbolAVL::insertar(Funcion f) {
+    raiz = insertarRecursivo(raiz, f);
+}
+
+NodoAVL* ArbolAVL::insertarRecursivo(NodoAVL* nodo, Funcion f) {
+    // 1. Inserción normal de BST
+    if (nodo == nullptr)
+        return new NodoAVL(f);
+
+    if (f.codigo_funcion < nodo->funcion.codigo_funcion)
+        nodo->izquierdo = insertarRecursivo(nodo->izquierdo, f);
+    else if (f.codigo_funcion > nodo->funcion.codigo_funcion)
+        nodo->derecho = insertarRecursivo(nodo->derecho, f);
+    else
+        return nodo; // No se permiten códigos duplicados
+
+    // 2. Actualizar altura del nodo ancestro
+    nodo->altura = 1 + maximo(altura(nodo->izquierdo), altura(nodo->derecho));
+
+    // 3. Obtener el factor de balanceo
+    int balance = obtenerBalance(nodo);
+
+    // 4. Si el nodo se desbalancea, probamos los 4 casos matemáticos
+
+    // Caso Izquierda-Izquierda
+    if (balance > 1 && f.codigo_funcion < nodo->izquierdo->funcion.codigo_funcion)
+        return rotacionDerecha(nodo);
+
+    // Caso Derecha-Derecha
+    if (balance < -1 && f.codigo_funcion > nodo->derecho->funcion.codigo_funcion)
+        return rotacionIzquierda(nodo);
+
+    // Caso Izquierda-Derecha
+    if (balance > 1 && f.codigo_funcion > nodo->izquierdo->funcion.codigo_funcion) {
+        nodo->izquierdo = rotacionIzquierda(nodo->izquierdo);
+        return rotacionDerecha(nodo);
+    }
+
+    // Caso Derecha-Izquierda
+    if (balance < -1 && f.codigo_funcion < nodo->derecho->funcion.codigo_funcion) {
+        nodo->derecho = rotacionDerecha(nodo->derecho);
+        return rotacionIzquierda(nodo);
+    }
+
+    // Retorna el puntero del nodo (sin cambios de estructura)
+    return nodo;
+}
+
+// ================= BÚSQUEDA =================
+NodoAVL* ArbolAVL::buscar(string codigo_funcion) {
+    NodoAVL* actual = raiz;
+    while (actual != nullptr) {
+        if (codigo_funcion < actual->funcion.codigo_funcion)
+            actual = actual->izquierdo;
+        else if (codigo_funcion > actual->funcion.codigo_funcion)
+            actual = actual->derecho;
+        else
+            return actual; // Encontrado
+    }
+    return nullptr; // No existe
+}
+
+// (La eliminación la implementaremos en el próximo paso para no saturar de código)

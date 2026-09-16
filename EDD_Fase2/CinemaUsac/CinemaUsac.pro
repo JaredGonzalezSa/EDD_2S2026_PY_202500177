@@ -10,14 +10,19 @@ SOURCES += \
     ../Vistas/paneladmin.cpp \
     ../Vistas/panelcliente.cpp \
     ../Vistas/panellogin.cpp \
+    Estructuras/arbolavl.cpp \
     Estructuras/listabeneficios.cpp \
     Estructuras/listapromociones.cpp \
     Estructuras/matrizdispersa.cpp \
+    Estructuras/nodoavl.cpp \
     Estructuras/nodobeneficio.cpp \
     Estructuras/nodomatriz.cpp \
     Estructuras/nodopromocion.cpp \
     Modelos/beneficio.cpp \
+    Modelos/cliente.cpp \
+    Modelos/funcion.cpp \
     Modelos/promocion.cpp \
+    Modelos/reserva.cpp \
     main.cpp \
     mainwindow.cpp \
     Modelos/pelicula.cpp \
@@ -31,14 +36,19 @@ HEADERS += \
     ../Vistas/paneladmin.h \
     ../Vistas/panelcliente.h \
     ../Vistas/panellogin.h \
+    Estructuras/arbolavl.h \
     Estructuras/listabeneficios.h \
     Estructuras/listapromociones.h \
     Estructuras/matrizdispersa.h \
+    Estructuras/nodoavl.h \
     Estructuras/nodobeneficio.h \
     Estructuras/nodomatriz.h \
     Estructuras/nodopromocion.h \
     Modelos/beneficio.h \
+    Modelos/cliente.h \
+    Modelos/funcion.h \
     Modelos/promocion.h \
+    Modelos/reserva.h \
     mainwindow.h \
     Modelos/pelicula.h \
     Modelos/solicitud.h \

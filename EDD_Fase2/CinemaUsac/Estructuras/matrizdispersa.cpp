@@ -150,6 +150,17 @@ void MatrizDispersa::eliminarFuncion() {
     cout << "La funcion y sala han sido eliminadas." << endl;
 }
 
-
+void MatrizDispersa::verificaEspacio(int f, int c) {
+    // Verificar si el asiento ya existe (ya está reservado)
+    NodoMatriz* nodoFila = crearFila(f);
+    NodoMatriz* aux = nodoFila->derecha;
+    while(aux != nullptr) {
+        if(aux->columna == c) {
+            cout << "El asiento ya esta ocupado por: " << aux->cliente << endl;
+            return;
+        }
+        aux = aux->derecha;
+    }
+}
 
 
