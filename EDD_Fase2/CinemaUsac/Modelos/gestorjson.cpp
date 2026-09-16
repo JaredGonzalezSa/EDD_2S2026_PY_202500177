@@ -28,8 +28,8 @@ void GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL
                 objPeli["duracion"].toInt(),
                 objPeli["clasificacion"].toString().toStdString(),
                 objPeli["idioma"].toString().toStdString(),
-                objPeli["fecha estreno"].toString().toStdString(),
-                objPeli["fecha fin"].toString().toStdString()
+                objPeli["fecha_estreno"].toString().toStdString(),
+                objPeli["fecha_fin"].toString().toStdString()
                 );
             bst->insertar(p);
 
@@ -95,11 +95,11 @@ void GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash
                     QJsonObject objRes = arregloReservas[j].toObject();
 
                     Reserva r(
-                        objRes["codigo reserva"].toString().toStdString(),
-                        objRes["codigo funcion"].toString().toStdString(),
+                        objRes["codigo_reserva"].toString().toStdString(),
+                        objRes["codigo_funcion"].toString().toStdString(),
                         objRes["fila"].toInt(),
                         objRes["columna"].toInt(),
-                        objRes["fecha reserva"].toString().toStdString()
+                        objRes["fecha_reserva"].toString().toStdString()
                         );
                     hash->insertar(r); // Inserción a la Tabla Hash
 
