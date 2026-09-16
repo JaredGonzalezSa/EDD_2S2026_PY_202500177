@@ -67,6 +67,9 @@ private slots:
     void on_btnReporteSolicitudes_clicked();
     void on_btnReportePromociones_clicked();
     void on_btnReporteMatriz_clicked();
+    void on_btnReporteFunciones_clicked();
+    void on_btnReporteClientes_clicked();
+    void on_btnReporteReservas_clicked();
     void on_btnListarClientes_clicked();
     void on_btnVerReservasCliente_clicked();
 
@@ -88,6 +91,8 @@ private:
     void dibujarMatriz();
 
     void escribirNodoDOT(NodoBST* nodo, std::ofstream& archivo);
+    void escribirNodoAVL_DOT(NodoAVL* nodo, std::ofstream& archivo);
+    void escribirNodoB_DOT(NodoB* nodo, std::ofstream& archivo);
     void mostrarVisorImagen(QString rutaImagen); // <<< NUEVA FUNCIÓN
 
     void inordenClientes(NodoB* nodo, int& fila);
