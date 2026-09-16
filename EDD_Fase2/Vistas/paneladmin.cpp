@@ -790,7 +790,7 @@ void PanelAdmin::escribirNodoB_DOT(NodoB* nodo, std::ofstream& archivo) {
     if (nodo == nullptr) return;
 
     // Identificador único del nodo en memoria para Graphviz
-    long idNodo = (long)nodo;
+    unsigned long long idNodo = (unsigned long long)nodo;
     
     // Armar el nodo como caja dividida (record. shape=record)
     archivo << "    node" << idNodo << " [shape=record, label=\"";
@@ -806,7 +806,7 @@ void PanelAdmin::escribirNodoB_DOT(NodoB* nodo, std::ofstream& archivo) {
     if (!nodo->hoja) {
         for (int i = 0; i <= nodo->n; i++) {
             if (nodo->hijos[i] != nullptr) {
-                long idHijo = (long)nodo->hijos[i];
+                unsigned long long idHijo = (unsigned long long)nodo->hijos[i];
                 archivo << "    node" << idNodo << ":f" << (i == nodo->n ? i-1 : i) << " -> node" << idHijo << ";\n";
                 escribirNodoB_DOT(nodo->hijos[i], archivo);
             }
