@@ -16,4 +16,5 @@ Cliente::Cliente(string _id, string _nombre, string _correo, string _telefono, s
     telefono = _telefono;
     password = _password;
     tipo = _tipo;
+    cantidad_reservas = 0;
 }

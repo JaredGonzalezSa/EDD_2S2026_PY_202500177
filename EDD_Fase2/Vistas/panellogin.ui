@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>850</width>
-    <height>530</height>
+    <width>1218</width>
+    <height>703</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -22,8 +22,8 @@
   <widget class="QLabel" name="label">
    <property name="geometry">
     <rect>
-     <x>380</x>
-     <y>170</y>
+     <x>590</x>
+     <y>230</y>
      <width>63</width>
      <height>16</height>
     </rect>
@@ -44,8 +44,8 @@
   <widget class="QLineEdit" name="txtUsuario">
    <property name="geometry">
     <rect>
-     <x>310</x>
-     <y>210</y>
+     <x>520</x>
+     <y>270</y>
      <width>201</width>
      <height>41</height>
     </rect>
@@ -57,8 +57,8 @@
   <widget class="QLineEdit" name="txtPassword">
    <property name="geometry">
     <rect>
-     <x>310</x>
-     <y>260</y>
+     <x>520</x>
+     <y>320</y>
      <width>201</width>
      <height>41</height>
     </rect>
@@ -73,8 +73,8 @@
   <widget class="QPushButton" name="btnLogin">
    <property name="geometry">
     <rect>
-     <x>340</x>
-     <y>320</y>
+     <x>550</x>
+     <y>380</y>
      <width>141</width>
      <height>41</height>
     </rect>

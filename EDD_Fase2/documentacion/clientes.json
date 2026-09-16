@@ -1,0 +1,30 @@
+{
+  "clientes": [
+    {
+      "id": "0001",
+      "nombre": "Juanito Alimaña",
+      "correo": "juanito@gmail.com",
+      "telefono": "55551234",
+      "password": "juanito123",
+      "tipo": "cliente",
+      "reservas": [
+        {
+          "codigo reserva": "R001",
+          "codigo funcion": "F001",
+          "fila": 2,
+          "columna": 5,
+          "fecha reserva": "2026-03-01"
+        }
+      ]
+    },
+    {
+      "id": "0002",
+      "nombre": "Ana Perez",
+      "correo": "ana@gmail.com",
+      "telefono": "44445678",
+      "password": "ana123",
+      "tipo": "cliente",
+      "reservas": []
+    }
+  ]
+}

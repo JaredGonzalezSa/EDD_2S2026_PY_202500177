@@ -26,6 +26,8 @@ public:
     void mostrarInorden();
     void cargarDesdeCSV(string ruta);
     void eliminar(string codigo); // NUEVO
+    NodoBST* buscar(string codigo);
+    NodoBST* buscarRecursivo(NodoBST* nodo, string codigo);
 };
 
 #endif // ARBOLBST_H

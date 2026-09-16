@@ -8,6 +8,13 @@
 #include "Estructuras/listapromociones.h"
 #include "Estructuras/listasolicitudes.h"
 #include "Estructuras/matrizdispersa.h"
+// ---> NUEVAS LIBRERÍAS DE LA FASE 2 <---
+#include "Estructuras/arbolavl.h"
+#include "Estructuras/arbolb.h"
+#include "Estructuras/tablahash.h"
+#include "Modelos/gestorjson.h"
+
+
 #include <QDate>
 #include <fstream>
 #include <QCoreApplication> // Para obtener la ruta dinámica sin importar la PC
@@ -30,11 +37,19 @@ public:
     ListaPromociones *listaPromos;
     ListaSolicitudes *listaSolicitudes; // NUEVO backend
     MatrizDispersa *salaCine;
+    // ---> ESTRUCTURAS FASE 2 <---
+    ArbolAVL *arbolFunciones;
+    ArbolB *arbolClientes;
+    TablaHash *tablaReservas;
 signals:
     void salirAlLogin(); // NUEVO: La señal que emitiremos
 
 private slots:
     void on_btnCargaMasiva_clicked();
+    void on_btnCargaMasivaClientes_clicked(); // ---> NUEVO BOTÓN
+
+
+
     void on_btnAgregarPromo_clicked();
     void on_btnAgregarBeneficio_clicked();
     void on_listaVisualPromos_itemClicked(QListWidgetItem *item);
@@ -42,7 +57,7 @@ private slots:
 
     void on_btnAceptarSolicitud_clicked();
     void on_btnRechazarSolicitud_clicked();
-    void on_btnCrearSala_clicked();
+    //void on_btnCrearSala_clicked();
     void on_btnAgregarPelicula_clicked();
     void on_btnEliminarPelicula_clicked();
     void on_btnLiberarAsiento_clicked();
@@ -52,7 +67,14 @@ private slots:
     void on_btnReporteSolicitudes_clicked();
     void on_btnReportePromociones_clicked();
     void on_btnReporteMatriz_clicked();
-    void on_btnEliminarFuncion_clicked();
+    void on_btnListarClientes_clicked();
+    void on_btnVerReservasCliente_clicked();
+
+    void on_btnAgregarFuncion_clicked();
+    void on_btnEditarFuncion_clicked();
+    void on_btnEliminarFuncion_clicked(); // Sustituirá al viejo que solo vaciaba la matriz
+
+    void on_btnCargarMatrizFuncion_clicked(); // <-- NUEVO
 
 private:
     Ui::PanelAdmin *ui;
@@ -67,6 +89,12 @@ private:
 
     void escribirNodoDOT(NodoBST* nodo, std::ofstream& archivo);
     void mostrarVisorImagen(QString rutaImagen); // <<< NUEVA FUNCIÓN
+
+    void inordenClientes(NodoB* nodo, int& fila);
+    void preordenClientes(NodoB* nodo, int& fila);
+    void postordenClientes(NodoB* nodo, int& fila);
+
+    Funcion funcionActivaEnPantalla; // Para saber a qué archivo JSON quitarle el asiento
 };
 
 #endif // PANELADMIN_H

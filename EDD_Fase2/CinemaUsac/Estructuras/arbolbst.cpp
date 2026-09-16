@@ -130,3 +130,17 @@ NodoBST* ArbolBST::eliminarRecursivo(NodoBST* nodo, string codigo) {
     }
     return nodo;
 }
+// ================= BÚSQUEDA =================
+NodoBST* ArbolBST::buscar(string codigo) {
+    return buscarRecursivo(raiz, codigo);
+}
+
+NodoBST* ArbolBST::buscarRecursivo(NodoBST* nodo, string codigo) {
+    if (nodo == nullptr || nodo->pelicula.codigo == codigo)
+        return nodo;
+
+    if (codigo < nodo->pelicula.codigo)
+        return buscarRecursivo(nodo->izquierdo, codigo);
+    else
+        return buscarRecursivo(nodo->derecho, codigo);
+}

@@ -114,3 +114,68 @@ NodoAVL* ArbolAVL::buscar(string codigo_funcion) {
 }
 
 // (La eliminación la implementaremos en el próximo paso para no saturar de código)
+// ================= ELIMINACIÓN =================
+NodoAVL* ArbolAVL::encontrarMinimo(NodoAVL* nodo) {
+    NodoAVL* actual = nodo;
+    while (actual->izquierdo != nullptr)
+        actual = actual->izquierdo;
+    return actual;
+}
+
+void ArbolAVL::eliminar(string codigo_funcion) {
+    raiz = eliminarRecursivo(raiz, codigo_funcion);
+}
+
+NodoAVL* ArbolAVL::eliminarRecursivo(NodoAVL* nodo, string codigo_funcion) {
+    if (nodo == nullptr) return nodo;
+
+    if (codigo_funcion < nodo->funcion.codigo_funcion) {
+        nodo->izquierdo = eliminarRecursivo(nodo->izquierdo, codigo_funcion);
+    } else if (codigo_funcion > nodo->funcion.codigo_funcion) {
+        nodo->derecho = eliminarRecursivo(nodo->derecho, codigo_funcion);
+    } else {
+        // Nodo con un solo hijo o sin hijos
+        if ((nodo->izquierdo == nullptr) || (nodo->derecho == nullptr)) {
+            NodoAVL* temp = nodo->izquierdo ? nodo->izquierdo : nodo->derecho;
+            if (temp == nullptr) {
+                temp = nodo;
+                nodo = nullptr;
+            } else {
+                *nodo = *temp;
+            }
+            delete temp;
+        } else {
+            // Nodo con dos hijos: Obtener el sucesor inorden
+            NodoAVL* temp = encontrarMinimo(nodo->derecho);
+            nodo->funcion = temp->funcion;
+            nodo->derecho = eliminarRecursivo(nodo->derecho, temp->funcion.codigo_funcion);
+        }
+    }
+
+    if (nodo == nullptr) return nodo;
+
+    // Actualizamos altura
+    nodo->altura = 1 + maximo(altura(nodo->izquierdo), altura(nodo->derecho));
+
+    // Balanceamos
+    int balance = obtenerBalance(nodo);
+
+    // Izquierda Izquierda
+    if (balance > 1 && obtenerBalance(nodo->izquierdo) >= 0)
+        return rotacionDerecha(nodo);
+    // Izquierda Derecha
+    if (balance > 1 && obtenerBalance(nodo->izquierdo) < 0) {
+        nodo->izquierdo = rotacionIzquierda(nodo->izquierdo);
+        return rotacionDerecha(nodo);
+    }
+    // Derecha Derecha
+    if (balance < -1 && obtenerBalance(nodo->derecho) <= 0)
+        return rotacionIzquierda(nodo);
+    // Derecha Izquierda
+    if (balance < -1 && obtenerBalance(nodo->derecho) > 0) {
+        nodo->derecho = rotacionDerecha(nodo->derecho);
+        return rotacionIzquierda(nodo);
+    }
+
+    return nodo;
+}

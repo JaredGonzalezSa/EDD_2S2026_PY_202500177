@@ -79,7 +79,6 @@ void GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash
         for (int i = 0; i < arregloClientes.size(); i++) {
             QJsonObject objCliente = arregloClientes[i].toObject();
 
-            // Instanciamos e insertamos al cliente en el Árbol B
             Cliente c(
                 objCliente["id"].toString().toStdString(),
                 objCliente["nombre"].toString().toStdString(),
@@ -88,9 +87,8 @@ void GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash
                 objCliente["password"].toString().toStdString(),
                 objCliente["tipo"].toString().toStdString()
                 );
-            arbolB->insertar(c);
 
-            // Verificamos si trae reservas y las metemos a la Tabla Hash
+            // Verificamos si trae reservas, las metemos a la Tabla Hash y asignamos el código al cliente
             if (objCliente.contains("reservas") && objCliente["reservas"].isArray()) {
                 QJsonArray arregloReservas = objCliente["reservas"].toArray();
                 for (int j = 0; j < arregloReservas.size(); j++) {
@@ -103,13 +101,20 @@ void GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash
                         objRes["columna"].toInt(),
                         objRes["fecha reserva"].toString().toStdString()
                         );
-                    hash->insertar(r);
+                    hash->insertar(r); // Inserción a la Tabla Hash
+
+                    // ---> ENLACE RELACIONAL: Guardamos la referencia en el cliente <---
+                    if (c.cantidad_reservas < 100) {
+                        c.codigos_reservas[c.cantidad_reservas] = r.codigo_reserva;
+                        c.cantidad_reservas++;
+                    }
                 }
             }
+            // Ahora sí, insertamos el cliente al Árbol B con sus referencias listas
+            arbolB->insertar(c);
         }
     }
 }
-
 // ==========================================================
 // 3. GUARDAR EL ESTADO DE LA MATRIZ (PERSISTENCIA)
 // ==========================================================

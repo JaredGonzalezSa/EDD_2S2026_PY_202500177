@@ -27,6 +27,12 @@ PanelAdmin::PanelAdmin(QWidget *parent) :
     listaSolicitudes = new ListaSolicitudes();
     salaCine = new MatrizDispersa(); // Inicializamos la matriz dispersa
 
+    // ---> Inicializamos Memoria Fase 2 <---
+    arbolFunciones = new ArbolAVL();
+    arbolClientes = new ArbolB();
+    tablaReservas = new TablaHash();
+
+
     // Configuracion estetica de la tabla de la sala (Mapa de Asientos)
     ui->tablaSala->setEditTriggers(QAbstractItemView::NoEditTriggers); // Solo lectura
     ui->tablaSala->horizontalHeader()->setDefaultSectionSize(70); // Asientos cuadrados
@@ -54,19 +60,42 @@ PanelAdmin::~PanelAdmin() {
     delete listaPromos;
     delete listaSolicitudes; // Liberamos memoria
     delete salaCine;
+
+
+    // ---> Liberamos Memoria Fase 2 <---
+    delete arbolFunciones;
+    delete arbolClientes;
+    delete tablaReservas;
 }
 
 // ==========================================================
 // MÓDULO DE CARTELERA (BST)
 // ==========================================================
 
+// ==========================================================
+// 1. CARGA MASIVA DE PELÍCULAS Y FUNCIONES (JSON)
+// ==========================================================
 void PanelAdmin::on_btnCargaMasiva_clicked() {
-    QString rutaArchivo = QFileDialog::getOpenFileName(this, "Seleccionar Archivo CSV", "", "CSV Files (*.csv)");
-
+    // Cambiamos el filtro a .json
+    QString rutaArchivo = QFileDialog::getOpenFileName(this, "Seleccionar Archivo JSON", "", "JSON Files (*.json)");
     if(!rutaArchivo.isEmpty()) {
-        arbolCartelera->cargarDesdeCSV(rutaArchivo.toStdString());
-        QMessageBox::information(this, "Éxito", "Carga masiva completada.");
-        actualizarTabla();
+        // Llamamos a nuestro Gestor Estático
+        GestorJSON::cargarPeliculasYFunciones(rutaArchivo, arbolCartelera, arbolFunciones);
+
+        QMessageBox::information(this, "Éxito", "Carga masiva de Películas y Funciones completada.");
+        actualizarTabla(); // Tu función existente que dibuja el inorden
+    }
+}
+
+// ==========================================================
+// 2. CARGA MASIVA DE CLIENTES Y RESERVAS (JSON)
+// ==========================================================
+void PanelAdmin::on_btnCargaMasivaClientes_clicked() {
+    QString rutaArchivo = QFileDialog::getOpenFileName(this, "Seleccionar Archivo JSON", "", "JSON Files (*.json)");
+    if(!rutaArchivo.isEmpty()) {
+        GestorJSON::cargarClientesYReservas(rutaArchivo, arbolClientes, tablaReservas);
+
+        QMessageBox::information(this, "Éxito", "Carga masiva de Clientes y Reservas completada.");
     }
 }
 
@@ -273,23 +302,6 @@ void PanelAdmin::on_btnRechazarSolicitud_clicked() {
 // MÓDULO DE SALA DE CINE (MATRIZ DISPERSA)
 // ==========================================================
 
-void PanelAdmin::on_btnCrearSala_clicked() {
-    int filas = QInputDialog::getInt(this, "Configurar Sala", "Cantidad de Filas:", 10, 1, 100);
-    int columnas = QInputDialog::getInt(this, "Configurar Sala", "Cantidad de Columnas:", 10, 1, 100);
-
-    salaCine->crearFuncion(filas, columnas);
-
-    // ---- INYECCIÓN DE PRUEBA ----
-    // Ocupamos los asientos [2,3] y [4,5] automáticamente para probar
-    salaCine->reservar(2, 3, "Juan (Prueba)");
-    salaCine->reservar(4, 5, "Maria (Test)");
-    // -----------------------------
-
-    QMessageBox::information(this, "Sala Creada", "Matriz de " + QString::number(filas) + "x" + QString::number(columnas) + " generada.\nSe añadieron 2 asientos ocupados de prueba (Rojos).");
-
-    dibujarMatriz();
-}
-
 void PanelAdmin::dibujarMatriz() {
     ui->tablaSala->clear(); // Limpiamos cualquier dibujo anterior
 
@@ -383,16 +395,6 @@ void PanelAdmin::on_btnEliminarPelicula_clicked() {
         QMessageBox::information(this, "Éxito", "Película eliminada correctamente.");
     }
 }
-
-void PanelAdmin::on_btnLiberarAsiento_clicked() {
-    int fila = QInputDialog::getInt(this, "Liberar", "Fila del asiento:", 1, 1, 100);
-    int col = QInputDialog::getInt(this, "Liberar", "Columna del asiento:", 1, 1, 100);
-
-    // Llamamos al método que ya habíamos creado en la clase MatrizDispersa
-    salaCine->cancelar(fila, col);
-    dibujarMatriz(); // Refrescamos el mapa visual
-}
-
 void PanelAdmin::on_btnCerrarSesion_clicked() {
     emit salirAlLogin(); // Dispara la señal
 }
@@ -735,16 +737,6 @@ void PanelAdmin::on_btnReporteMatriz_clicked() {
         QMessageBox::information(this, "Reporte Generado", "Matriz Ortogonal Perfecta Generada.");
     }
 }
-void PanelAdmin::on_btnEliminarFuncion_clicked() {
-    QMessageBox::StandardButton resp = QMessageBox::question(this, "Eliminar Función",
-                                                             "¿Seguro que desea eliminar la función activa y borrar todas las reservas?",
-                                                             QMessageBox::Yes | QMessageBox::No);
-    if(resp == QMessageBox::Yes) {
-        salaCine->eliminarFuncion();
-        dibujarMatriz(); // Limpia la tabla visual
-        QMessageBox::information(this, "Éxito", "La función ha sido eliminada.");
-    }
-}
 // ==========================================================
 // VISOR DE IMÁGENES INTEGRADO (CUMPLE RÚBRICA)
 // ==========================================================
@@ -773,4 +765,247 @@ void PanelAdmin::mostrarVisorImagen(QString rutaImagen) {
 
     // 5. Mostramos la ventana
     visor->exec();
+}
+// ==========================================================
+// MÓDULO DE CLIENTES (RECORRIDOS DEL ÁRBOL B)
+// ==========================================================
+
+void PanelAdmin::inordenClientes(NodoB* nodo, int& fila) {
+    if (nodo == nullptr) return;
+    int i;
+    for (i = 0; i < nodo->n; i++) {
+        if (!nodo->hoja) inordenClientes(nodo->hijos[i], fila);
+
+        ui->tablaClientes->insertRow(fila);
+        ui->tablaClientes->setItem(fila, 0, new QTableWidgetItem(QString::fromStdString(nodo->claves[i].id)));
+        ui->tablaClientes->setItem(fila, 1, new QTableWidgetItem(QString::fromStdString(nodo->claves[i].nombre)));
+        ui->tablaClientes->setItem(fila, 2, new QTableWidgetItem(QString::fromStdString(nodo->claves[i].correo)));
+        fila++;
+    }
+    if (!nodo->hoja) inordenClientes(nodo->hijos[i], fila);
+}
+
+void PanelAdmin::preordenClientes(NodoB* nodo, int& fila) {
+    if (nodo == nullptr) return;
+    int i;
+    // Primero procesamos las claves del nodo actual (Raíz)
+    for (i = 0; i < nodo->n; i++) {
+        ui->tablaClientes->insertRow(fila);
+        ui->tablaClientes->setItem(fila, 0, new QTableWidgetItem(QString::fromStdString(nodo->claves[i].id)));
+        ui->tablaClientes->setItem(fila, 1, new QTableWidgetItem(QString::fromStdString(nodo->claves[i].nombre)));
+        ui->tablaClientes->setItem(fila, 2, new QTableWidgetItem(QString::fromStdString(nodo->claves[i].correo)));
+        fila++;
+    }
+    // Luego bajamos a los hijos
+    if (!nodo->hoja) {
+        for (i = 0; i <= nodo->n; i++) {
+            preordenClientes(nodo->hijos[i], fila);
+        }
+    }
+}
+
+void PanelAdmin::postordenClientes(NodoB* nodo, int& fila) {
+    if (nodo == nullptr) return;
+    int i;
+    // Primero bajamos hasta las hojas
+    if (!nodo->hoja) {
+        for (i = 0; i <= nodo->n; i++) {
+            postordenClientes(nodo->hijos[i], fila);
+        }
+    }
+    // Luego procesamos las claves al regresar
+    for (i = 0; i < nodo->n; i++) {
+        ui->tablaClientes->insertRow(fila);
+        ui->tablaClientes->setItem(fila, 0, new QTableWidgetItem(QString::fromStdString(nodo->claves[i].id)));
+        ui->tablaClientes->setItem(fila, 1, new QTableWidgetItem(QString::fromStdString(nodo->claves[i].nombre)));
+        ui->tablaClientes->setItem(fila, 2, new QTableWidgetItem(QString::fromStdString(nodo->claves[i].correo)));
+        fila++;
+    }
+}
+
+void PanelAdmin::on_btnListarClientes_clicked() {
+    ui->tablaClientes->setRowCount(0); // Limpiamos la tabla
+    int fila = 0;
+    QString orden = ui->cmbOrdenClientes->currentText();
+
+    if (orden == "Inorden") {
+        inordenClientes(arbolClientes->raiz, fila);
+    } else if (orden == "Preorden") {
+        preordenClientes(arbolClientes->raiz, fila);
+    } else if (orden == "Postorden") {
+        postordenClientes(arbolClientes->raiz, fila);
+    }
+}
+
+// ==========================================================
+// CONSULTA DE RESERVAS POR CLIENTE (HASH)
+// ==========================================================
+void PanelAdmin::on_btnVerReservasCliente_clicked() {
+    // 1. Verificamos qué fila seleccionó el usuario con el mouse
+    int filaSeleccionada = ui->tablaClientes->currentRow();
+    if (filaSeleccionada < 0) {
+        QMessageBox::warning(this, "Atención", "Debe hacer clic en un cliente de la tabla primero.");
+        return;
+    }
+
+    // 2. Extraemos el ID exacto de la columna 0 de esa fila
+    QString idCliente = ui->tablaClientes->item(filaSeleccionada, 0)->text();
+
+    // 3. Buscamos al cliente en el Árbol B (Búsqueda veloz)
+    Cliente* c = arbolClientes->buscar(idCliente.toStdString());
+
+    if (c == nullptr) return; // Por seguridad
+
+    if (c->cantidad_reservas == 0) {
+        QMessageBox::information(this, "Reservas", "El cliente " + QString::fromStdString(c->nombre) + " no tiene reservas asociadas.");
+        return;
+    }
+
+    // 4. Iteramos sobre sus códigos de reserva y consultamos a la Tabla Hash en O(1)
+    QString info = "Historial de Reservas para " + QString::fromStdString(c->nombre) + ":\n\n";
+    for (int i = 0; i < c->cantidad_reservas; i++) {
+        string cod_reserva = c->codigos_reservas[i];
+        Reserva* r = tablaReservas->buscar(cod_reserva);
+
+        if (r != nullptr) {
+            info += "Código: " + QString::fromStdString(r->codigo_reserva) + "\n";
+            info += "Función: " + QString::fromStdString(r->codigo_funcion) + "\n";
+            info += "Asiento: [" + QString::number(r->fila) + "][" + QString::number(r->columna) + "]\n";
+            info += "Fecha: " + QString::fromStdString(r->fecha_reserva) + "\n";
+            info += "----------------------------\n";
+        }
+    }
+
+    QMessageBox::information(this, "Reservas del Cliente", info);
+}
+// ==========================================================
+// MÓDULO DE FUNCIONES (CRUD - ÁRBOL AVL)
+// ==========================================================
+
+void PanelAdmin::on_btnAgregarFuncion_clicked() {
+    QString cod = QInputDialog::getText(this, "Nueva Función", "Código de Función (Ej: F005):");
+    if(cod.isEmpty()) return;
+
+    // EXCEPCIÓN 1: La función ya existe
+    if (arbolFunciones->buscar(cod.toStdString()) != nullptr) {
+        QMessageBox::critical(this, "Error de Integridad", "El código de función ya existe.");
+        return;
+    }
+
+    QString peli = QInputDialog::getText(this, "Nueva Función", "Código de Película (Ej: P001):");
+    if(peli.isEmpty()) return;
+
+    // EXCEPCIÓN 2: La película NO existe en el BST
+    if (arbolCartelera->buscar(peli.toStdString()) == nullptr) {
+        QMessageBox::critical(this, "Error de Integridad", "La película " + peli + " no existe en la cartelera. Registre la película primero.");
+        return;
+    }
+
+    QString horario = QInputDialog::getText(this, "Nueva Función", "Horario (HH:MM):");
+    // EXCEPCIÓN 3: Formato de hora básico
+    if(horario.length() != 5 || !horario.contains(":")) {
+        QMessageBox::critical(this, "Error de Formato", "El horario debe tener el formato HH:MM (Ej: 15:30).");
+        return;
+    }
+
+    QString sala = QInputDialog::getText(this, "Nueva Función", "Sala (Ej: Sala 3):");
+    int filas = QInputDialog::getInt(this, "Nueva Función", "Filas (Max 50):", 10, 1, 50);
+    int columnas = QInputDialog::getInt(this, "Nueva Función", "Columnas (Max 50):", 10, 1, 50);
+
+    Funcion nuevaFunc(cod.toStdString(), peli.toStdString(), horario.toStdString(), sala.toStdString(), filas, columnas);
+    arbolFunciones->insertar(nuevaFunc);
+
+    MatrizDispersa matrizVacia;
+    matrizVacia.crearFuncion(filas, columnas);
+    GestorJSON::persistirMatrizFuncion(nuevaFunc, &matrizVacia);
+
+    QMessageBox::information(this, "Éxito", "Función agregada correctamente.");
+}
+
+void PanelAdmin::on_btnEditarFuncion_clicked() {
+    QString cod = QInputDialog::getText(this, "Editar Función", "Ingrese el Código de Función a editar:");
+    if(cod.isEmpty()) return;
+
+    NodoAVL* nodo = arbolFunciones->buscar(cod.toStdString());
+    if (nodo == nullptr) {
+        QMessageBox::warning(this, "No Encontrado", "La función no existe en el sistema.");
+        return;
+    }
+
+    // Pedimos los nuevos datos
+    QString nuevoHorario = QInputDialog::getText(this, "Editar Función", "Nuevo Horario:", QLineEdit::Normal, QString::fromStdString(nodo->funcion.horario));
+    QString nuevaSala = QInputDialog::getText(this, "Editar Función", "Nueva Sala:", QLineEdit::Normal, QString::fromStdString(nodo->funcion.sala));
+
+    if (!nuevoHorario.isEmpty()) nodo->funcion.horario = nuevoHorario.toStdString();
+    if (!nuevaSala.isEmpty()) nodo->funcion.sala = nuevaSala.toStdString();
+
+    QMessageBox::information(this, "Éxito", "Función modificada correctamente.");
+}
+
+void PanelAdmin::on_btnEliminarFuncion_clicked() {
+    QString cod = QInputDialog::getText(this, "Eliminar Función", "Ingrese el Código de Función a eliminar:");
+    if(cod.isEmpty()) return;
+
+    NodoAVL* nodo = arbolFunciones->buscar(cod.toStdString());
+    if (nodo == nullptr) {
+        QMessageBox::warning(this, "No Encontrado", "La función no existe.");
+        return;
+    }
+
+    QMessageBox::StandardButton resp = QMessageBox::question(this, "Confirmar",
+                                                             "¿Seguro que desea eliminar la función " + cod + "? También se borrará su archivo de asientos.",
+                                                             QMessageBox::Yes | QMessageBox::No);
+
+    if (resp == QMessageBox::Yes) {
+        // 1. Borrar archivo JSON físico de la computadora
+        QString rutaArchivo = QCoreApplication::applicationDirPath() + "/" + QString::fromStdString(nodo->funcion.archivo_asientos);
+        QFile archivo(rutaArchivo);
+        if (archivo.exists()) {
+            archivo.remove();
+        }
+
+        // 2. Eliminar del Árbol AVL (Activando tu nuevo algoritmo de auto-balanceo)
+        arbolFunciones->eliminar(cod.toStdString());
+
+        QMessageBox::information(this, "Éxito", "Función y archivo eliminados.");
+    }
+}
+// ==========================================================
+// MÓDULO DE MATRIZ POR FUNCIÓN (ADMINISTRADOR)
+// ==========================================================
+void PanelAdmin::on_btnCargarMatrizFuncion_clicked() {
+    QString cod = QInputDialog::getText(this, "Cargar Sala", "Ingrese el Código de la Función (Ej: F001):");
+    if (cod.isEmpty()) return;
+
+    NodoAVL* nodo = arbolFunciones->buscar(cod.toStdString());
+    if (nodo == nullptr) {
+        QMessageBox::warning(this, "No Encontrado", "La función " + cod + " no existe.");
+        return;
+    }
+
+    // Guardamos la función en la variable global de la clase
+    funcionActivaEnPantalla = nodo->funcion;
+
+    // Usamos nuestro Gestor JSON para reconstruir la matriz de esta función específica
+    GestorJSON::cargarMatrizFuncion(funcionActivaEnPantalla, salaCine);
+
+    dibujarMatriz(); // Función visual que ya tenías de la Fase 1
+    QMessageBox::information(this, "Sala Cargada", "Se ha cargado el mapa de asientos de la función " + cod);
+}
+
+// Reemplaza tu viejo on_btnLiberarAsiento_clicked por este:
+void PanelAdmin::on_btnLiberarAsiento_clicked() {
+    if (funcionActivaEnPantalla.codigo_funcion == "") {
+        QMessageBox::warning(this, "Atención", "Primero debe cargar la matriz de una función usando el botón 'Cargar Matriz'.");
+        return;
+    }
+
+    int fila = QInputDialog::getInt(this, "Liberar", "Fila del asiento:", 1, 1, salaCine->totalFilas);
+    int col = QInputDialog::getInt(this, "Liberar", "Columna del asiento:", 1, 1, salaCine->totalColumnas);
+
+    salaCine->cancelar(fila, col); // Elimina de la matriz en memoria
+    GestorJSON::persistirMatrizFuncion(funcionActivaEnPantalla, salaCine); // Actualiza el JSON físico
+
+    dibujarMatriz(); // Redibuja
+    QMessageBox::information(this, "Éxito", "Asiento liberado y archivo JSON actualizado.");
 }

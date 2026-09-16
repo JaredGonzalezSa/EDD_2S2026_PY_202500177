@@ -1,0 +1,34 @@
+{
+  "peliculas": [
+    {
+      "codigo": "P001",
+      "titulo": "Avatar 3",
+      "genero": "Ciencia Ficción",
+      "duracion": 180,
+      "clasificacion": "B15",
+      "idioma": "Subtitulada",
+      "fecha estreno": "2026-01-15",
+      "fecha fin": "2026-03-15",
+      "funciones": [
+        {
+          "codigo_funcion": "F001",
+          "horario": "17:00",
+          "sala": "Sala 2",
+          "filas": 10,
+          "columnas": 15
+        }
+      ]
+    },
+    {
+      "codigo": "P002",
+      "titulo": "Intensamente 2",
+      "genero": "Animación",
+      "duracion": 100,
+      "clasificacion": "AA",
+      "idioma": "Español",
+      "fecha estreno": "2026-02-01",
+      "fecha fin": "2026-04-01",
+      "funciones": []
+    }
+  ]
+}
