@@ -1,5 +1,6 @@
 #include "panellogin.h"
 #include "ui_panellogin.h"
+#include "Modelos/gestorjson.h"
 #include <QMessageBox>
 #include <QInputDialog>
 
