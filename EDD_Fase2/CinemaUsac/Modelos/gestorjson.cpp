@@ -183,6 +183,25 @@ bool GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash
     }
     return false;
 }
+
+void GestorJSON::persistirClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash) {
+    if (arbolB == nullptr || hash == nullptr) return;
+
+    QJsonObject root;
+    QJsonArray arregloClientes;
+
+    // Llamamos al método recursivo del Árbol B para que llene el arreglo
+    arbolB->obtenerTodosLosClientes(arbolB->raiz, arregloClientes, hash);
+
+    root["clientes"] = arregloClientes;
+
+    QJsonDocument doc(root);
+    QFile archivo(ruta);
+    if (archivo.open(QIODevice::WriteOnly)) {
+        archivo.write(doc.toJson());
+        archivo.close();
+    }
+}
 // ==========================================================
 // 3. GUARDAR EL ESTADO DE LA MATRIZ (PERSISTENCIA)
 // ==========================================================

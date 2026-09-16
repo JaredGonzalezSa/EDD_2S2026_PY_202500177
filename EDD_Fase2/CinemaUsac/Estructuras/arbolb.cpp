@@ -1,4 +1,6 @@
 #include "arbolb.h"
+#include <iomanip>
+#include <sstream>
 
 ArbolB::ArbolB() {
     raiz = nullptr;
@@ -113,4 +115,91 @@ Cliente* ArbolB::buscarRecursivo(NodoB* nodo, string id) {
 
 Cliente* ArbolB::buscar(string id) {
     return buscarRecursivo(raiz, id);
+}
+
+Cliente* ArbolB::buscarPorCorreo(string correo) {
+    return buscarPorCorreoRecursivo(raiz, correo);
+}
+
+Cliente* ArbolB::buscarPorCorreoRecursivo(NodoB* nodo, string correo) {
+    if (nodo == nullptr) return nullptr;
+
+    // Revisamos las claves del nodo actual
+    for (int i = 0; i < nodo->n; i++) {
+        if (nodo->claves[i].correo == correo) {
+            return &(nodo->claves[i]);
+        }
+    }
+
+    // Si no es hoja, buscamos recursivamente en los hijos
+    if (!nodo->hoja) {
+        for (int i = 0; i <= nodo->n; i++) {
+            Cliente* encontrado = buscarPorCorreoRecursivo(nodo->hijos[i], correo);
+            if (encontrado != nullptr) return encontrado;
+        }
+    }
+    return nullptr;
+}
+// =================== AUTO GENERACIÓN DE ID ===================
+string ArbolB::obtenerSiguienteID() {
+    if (raiz == nullptr) return "0001"; // Si está vacío, iniciamos en 1
+
+    NodoB* actual = raiz;
+    // Viajamos siempre al hijo más a la derecha
+    while (!actual->hoja) {
+        actual = actual->hijos[actual->n];
+    }
+
+    // La clave máxima está en la última posición del nodo hoja
+    string maxIdStr = actual->claves[actual->n - 1].id;
+
+    // Convertimos a int, sumamos 1, y volvemos a formatear con ceros a la izquierda
+    int maxId = stoi(maxIdStr);
+    maxId++;
+
+    stringstream ss;
+    ss << setw(4) << setfill('0') << maxId;
+    return ss.str();
+}
+
+#include "tablahash.h" // Incluimos TablaHash aquí para evitar dependencias circulares
+
+void ArbolB::obtenerTodosLosClientes(NodoB* nodo, QJsonArray& arreglo, TablaHash* hash) {
+    if (nodo == nullptr) return;
+    int i;
+    for (i = 0; i < nodo->n; i++) {
+        if (!nodo->hoja) {
+            obtenerTodosLosClientes(nodo->hijos[i], arreglo, hash);
+        }
+        
+        QJsonObject objCliente;
+        objCliente["id"] = QString::fromStdString(nodo->claves[i].id);
+        objCliente["nombre"] = QString::fromStdString(nodo->claves[i].nombre);
+        objCliente["correo"] = QString::fromStdString(nodo->claves[i].correo);
+        objCliente["telefono"] = QString::fromStdString(nodo->claves[i].telefono);
+        objCliente["password"] = QString::fromStdString(nodo->claves[i].password);
+        objCliente["tipo"] = QString::fromStdString(nodo->claves[i].tipo);
+
+        // Agregamos sus reservas leyendo desde la TablaHash
+        QJsonArray arregloReservas;
+        for (int rIndex = 0; rIndex < nodo->claves[i].cantidad_reservas; rIndex++) {
+            string cod_res = nodo->claves[i].codigos_reservas[rIndex];
+            Reserva* res = hash->buscar(cod_res);
+            if (res != nullptr) {
+                QJsonObject objRes;
+                objRes["codigo_reserva"] = QString::fromStdString(res->codigo_reserva);
+                objRes["codigo_funcion"] = QString::fromStdString(res->codigo_funcion);
+                objRes["fila"] = res->fila;
+                objRes["columna"] = res->columna;
+                objRes["fecha_reserva"] = QString::fromStdString(res->fecha_reserva);
+                arregloReservas.append(objRes);
+            }
+        }
+        objCliente["reservas"] = arregloReservas;
+        
+        arreglo.append(objCliente);
+    }
+    if (!nodo->hoja) {
+        obtenerTodosLosClientes(nodo->hijos[i], arreglo, hash);
+    }
 }

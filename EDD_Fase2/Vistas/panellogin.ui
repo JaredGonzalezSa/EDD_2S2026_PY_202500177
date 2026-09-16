@@ -73,14 +73,27 @@
   <widget class="QPushButton" name="btnLogin">
    <property name="geometry">
     <rect>
-     <x>550</x>
-     <y>380</y>
+     <x>470</x>
+     <y>370</y>
      <width>141</width>
      <height>41</height>
     </rect>
    </property>
    <property name="text">
     <string>INICIAR SESIÓN</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnRegistrarse">
+   <property name="geometry">
+    <rect>
+     <x>640</x>
+     <y>370</y>
+     <width>131</width>
+     <height>41</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>REGISTRARSE</string>
    </property>
   </widget>
  </widget>

@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>850</width>
-    <height>600</height>
+    <width>1212</width>
+    <height>703</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -164,8 +164,8 @@
   <widget class="QPushButton" name="btnCerrarSesion">
    <property name="geometry">
     <rect>
-     <x>730</x>
-     <y>530</y>
+     <x>1090</x>
+     <y>660</y>
      <width>111</width>
      <height>31</height>
     </rect>
@@ -187,18 +187,18 @@
   <widget class="QListWidget" name="listaBeneficiosCliente">
    <property name="geometry">
     <rect>
-     <x>580</x>
-     <y>160</y>
+     <x>850</x>
+     <y>40</y>
      <width>251</width>
-     <height>91</height>
+     <height>101</height>
     </rect>
    </property>
   </widget>
   <widget class="QPushButton" name="btnCrearSolicitud">
    <property name="geometry">
     <rect>
-     <x>620</x>
-     <y>330</y>
+     <x>1030</x>
+     <y>220</y>
      <width>171</width>
      <height>51</height>
     </rect>
@@ -210,8 +210,8 @@
   <widget class="QPushButton" name="btnConsultarSolicitud">
    <property name="geometry">
     <rect>
-     <x>620</x>
-     <y>390</y>
+     <x>1030</x>
+     <y>280</y>
      <width>171</width>
      <height>51</height>
     </rect>
@@ -225,7 +225,7 @@
     <rect>
      <x>580</x>
      <y>20</y>
-     <width>81</width>
+     <width>91</width>
      <height>20</height>
     </rect>
    </property>
@@ -241,9 +241,9 @@
   <widget class="QLabel" name="label_4">
    <property name="geometry">
     <rect>
-     <x>580</x>
-     <y>140</y>
-     <width>63</width>
+     <x>850</x>
+     <y>20</y>
+     <width>71</width>
      <height>20</height>
     </rect>
    </property>
@@ -254,6 +254,32 @@
    </property>
    <property name="text">
     <string>Beneficios</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnVerHistorial">
+   <property name="geometry">
+    <rect>
+     <x>1090</x>
+     <y>160</y>
+     <width>111</width>
+     <height>51</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Ver Historial</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnEditarPerfil">
+   <property name="geometry">
+    <rect>
+     <x>1090</x>
+     <y>340</y>
+     <width>111</width>
+     <height>51</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Editar Perfil</string>
    </property>
   </widget>
  </widget>

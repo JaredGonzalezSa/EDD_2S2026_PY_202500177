@@ -3,6 +3,9 @@
 
 #include "nodob.h"
 #include <iostream>
+#include <QJsonArray>
+#include <QJsonObject>
+class TablaHash; // Forward declaration
 
 using namespace std;
 
@@ -18,6 +21,11 @@ public:
 
     void insertar(Cliente k);
     Cliente* buscar(string id); // Retornará el puntero al cliente si existe
+
+    Cliente* buscarPorCorreo(string correo);
+    Cliente* buscarPorCorreoRecursivo(NodoB* nodo, string correo);
+    string obtenerSiguienteID();
+    void obtenerTodosLosClientes(NodoB* nodo, QJsonArray& arreglo, TablaHash* hash);
 };
 
 #endif // ARBOLB_H

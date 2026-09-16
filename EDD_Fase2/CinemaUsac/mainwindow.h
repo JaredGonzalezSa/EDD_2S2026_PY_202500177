@@ -22,7 +22,7 @@ public:
 
     // Función que escucha la señal del login
 public slots:
-    void cambiarVista(int rol);
+    void cambiarVista(int rol, QString idCliente); // AGREGAR EL QString
     void cerrarSesion(); // NUEVO: Función para volver al Login
 
 private:

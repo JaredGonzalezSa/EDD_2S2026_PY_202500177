@@ -22,6 +22,7 @@ public:
     // Cargas Masivas
     static bool cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl);
     static bool cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
+    static void persistirClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
 
     // Persistencia de la Matriz Dispersa por Función
     static void persistirMatrizFuncion(Funcion f, MatrizDispersa* matriz);

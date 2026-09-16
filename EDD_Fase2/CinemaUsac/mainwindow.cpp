@@ -22,6 +22,8 @@ MainWindow::MainWindow(QWidget *parent)
     enrutador->addWidget(vistaLogin);   // Índice 0
     enrutador->addWidget(vistaAdmin);   // Índice 1
     enrutador->addWidget(vistaCliente); // Índice 2
+    // Inyectamos el Árbol B al Login para que pueda consultar las contraseñas
+    vistaLogin->setEstructurasClientes(vistaAdmin->arbolClientes, vistaAdmin->tablaReservas);
 
     // 4. Conectar la señal del login con nuestra función de cambio de vista
     connect(vistaLogin, &PanelLogin::loginExitoso, this, &MainWindow::cambiarVista);
@@ -41,25 +43,27 @@ MainWindow::~MainWindow() {
     delete ui;
 }
 
-// Controlador de navegación
-void MainWindow::cambiarVista(int rol) {
+void MainWindow::cambiarVista(int rol, QString idCliente) {
     if(rol == 1) {
         vistaAdmin->refrescarInterfaz();
-        enrutador->setCurrentIndex(1); // Muestra el PanelAdmin
+        enrutador->setCurrentIndex(1);
     } else if (rol == 2) {
-        // Antes de mostrar el Panel Cliente, le pasamos los datos del Admin
+        // Pasamos todas las estructuras maestras desde el Admin al Cliente
         vistaCliente->setEstructuras(
             vistaAdmin->arbolCartelera,
-            vistaAdmin->listaPromos,
-            vistaAdmin->listaSolicitudes,
-            vistaAdmin->salaCine
+            vistaAdmin->arbolFunciones,
+            vistaAdmin->arbolClientes,
+            vistaAdmin->tablaReservas,
+            vistaAdmin->salaCine,
+            vistaAdmin->listaPromos,       // Fase 1
+            vistaAdmin->listaSolicitudes   // Fase 1
             );
-        vistaCliente->refrescarInterfaz(); // Obligamos a que pinte las tablas
+        vistaCliente->setClienteLogueado(idCliente); // Le decimos quién entró
+        vistaCliente->refrescarInterfaz();
 
         enrutador->setCurrentIndex(2); // Muestra el PanelCliente
     }
 }
-
 
 // NUEVA FUNCIÓN AL FINAL DEL ARCHIVO
 void MainWindow::cerrarSesion() {

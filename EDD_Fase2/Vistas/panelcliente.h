@@ -3,15 +3,19 @@
 
 #include <QWidget>
 #include <QTableWidgetItem>
-#include <QListWidgetItem> //new library
-#include "Estructuras/arbolbst.h"
-#include "Estructuras/listapromociones.h"
-#include "Estructuras/listasolicitudes.h"
-#include "Estructuras/matrizdispersa.h"
+#include <QListWidgetItem>
 
-namespace Ui {
-class PanelCliente;
-}
+// ESTRUCTURAS FASE 1 Y FASE 2
+#include "Estructuras/arbolbst.h"
+#include "Estructuras/matrizdispersa.h"
+#include "Estructuras/listapromociones.h" // RESTAURADO
+#include "Estructuras/listasolicitudes.h" // RESTAURADO
+#include "Estructuras/arbolavl.h"
+#include "Estructuras/arbolb.h"
+#include "Estructuras/tablahash.h"
+#include "Modelos/gestorjson.h"
+
+namespace Ui { class PanelCliente; }
 
 class PanelCliente : public QWidget {
     Q_OBJECT
@@ -20,30 +24,43 @@ public:
     explicit PanelCliente(QWidget *parent = nullptr);
     ~PanelCliente();
 
-    void setEstructuras(ArbolBST* arbol, ListaPromociones* promos, ListaSolicitudes* sol, MatrizDispersa* sala);
+    // Recibe las 7 estructuras de memoria
+    void setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, TablaHash* hash, MatrizDispersa* sala, ListaPromociones* promos, ListaSolicitudes* sol);
+    void setClienteLogueado(QString id);
     void refrescarInterfaz();
 
 signals:
     void salirAlLogin();
 
 private slots:
+    // Botones Fase 1 y 2
     void on_btnBuscarPelicula_clicked();
     void on_btnReservarAsiento_clicked();
     void on_btnCancelarReserva_clicked();
     void on_btnCerrarSesion_clicked();
 
-    // NUEVOS SLOTS
+    // Restaurados Fase 1
     void on_listaPromosCliente_itemClicked(QListWidgetItem *item);
     void on_btnCrearSolicitud_clicked();
     void on_btnConsultarSolicitud_clicked();
+
+    // Nuevos Fase 2
+    void on_btnVerHistorial_clicked();
+    void on_btnEditarPerfil_clicked();
 
 private:
     Ui::PanelCliente *ui;
 
     ArbolBST *arbolCartelera;
-    ListaPromociones *listaPromos;
-    ListaSolicitudes *listaSolicitudes;
     MatrizDispersa *salaCine;
+    ListaPromociones *listaPromos;       // RESTAURADO
+    ListaSolicitudes *listaSolicitudes;  // RESTAURADO
+    ArbolAVL *arbolFunciones;
+    ArbolB *arbolClientes;
+    TablaHash *tablaReservas;
+
+    QString idClienteLogueado;
+    Funcion funcionActiva;
 
     void inordenTablaCliente(NodoBST* nodo, int& fila);
     void dibujarMatrizCliente();
