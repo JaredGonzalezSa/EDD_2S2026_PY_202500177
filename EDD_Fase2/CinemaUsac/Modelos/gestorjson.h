@@ -1,0 +1,31 @@
+#ifndef GESTORJSON_H
+#define GESTORJSON_H
+
+#include <QString>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <QFile>
+#include <QDir>
+#include <QCoreApplication>
+#include <QMessageBox>
+
+// Incluimos nuestros TDAs
+#include "../Estructuras/arbolbst.h"
+#include "../Estructuras/arbolavl.h"
+#include "../Estructuras/arbolb.h"
+#include "../Estructuras/tablahash.h"
+#include "../Estructuras/matrizdispersa.h"
+
+class GestorJSON {
+public:
+    // Cargas Masivas
+    static void cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl);
+    static void cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
+
+    // Persistencia de la Matriz Dispersa por Función
+    static void persistirMatrizFuncion(Funcion f, MatrizDispersa* matriz);
+    static void cargarMatrizFuncion(Funcion f, MatrizDispersa* matriz);
+};
+
+#endif // GESTORJSON_H

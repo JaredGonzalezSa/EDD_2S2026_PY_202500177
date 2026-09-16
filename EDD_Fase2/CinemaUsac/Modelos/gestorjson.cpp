@@ -1,0 +1,188 @@
+#include "gestorjson.h"
+
+// ==========================================================
+// 1. CARGA MASIVA DE PELÍCULAS Y FUNCIONES
+// ==========================================================
+void GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl) {
+    QFile archivo(ruta);
+    if (!archivo.open(QIODevice::ReadOnly)) return;
+
+    QByteArray datos = archivo.readAll();
+    archivo.close();
+
+    QJsonDocument doc = QJsonDocument::fromJson(datos);
+    if (doc.isNull() || !doc.isObject()) return;
+
+    QJsonObject root = doc.object();
+    if (root.contains("peliculas") && root["peliculas"].isArray()) {
+        QJsonArray arregloPeliculas = root["peliculas"].toArray();
+
+        for (int i = 0; i < arregloPeliculas.size(); i++) {
+            QJsonObject objPeli = arregloPeliculas[i].toObject();
+
+            // Insertamos la Película en el BST
+            Pelicula p(
+                objPeli["codigo"].toString().toStdString(),
+                objPeli["titulo"].toString().toStdString(),
+                objPeli["genero"].toString().toStdString(),
+                objPeli["duracion"].toInt(),
+                objPeli["clasificacion"].toString().toStdString(),
+                objPeli["idioma"].toString().toStdString(),
+                objPeli["fecha estreno"].toString().toStdString(),
+                objPeli["fecha fin"].toString().toStdString()
+                );
+            bst->insertar(p);
+
+            // Verificamos si trae funciones y las insertamos en el AVL
+            if (objPeli.contains("funciones") && objPeli["funciones"].isArray()) {
+                QJsonArray arregloFunciones = objPeli["funciones"].toArray();
+                for (int j = 0; j < arregloFunciones.size(); j++) {
+                    QJsonObject objFunc = arregloFunciones[j].toObject();
+
+                    Funcion f(
+                        objFunc["codigo_funcion"].toString().toStdString(),
+                        p.codigo, // Relación con la película
+                        objFunc["horario"].toString().toStdString(),
+                        objFunc["sala"].toString().toStdString(),
+                        objFunc["filas"].toInt(),
+                        objFunc["columnas"].toInt()
+                        );
+                    avl->insertar(f);
+
+                    // La rúbrica exige crear el JSON vacío de la función al momento de insertarla
+                    MatrizDispersa matrizVacia;
+                    matrizVacia.crearFuncion(f.filas, f.columnas);
+                    persistirMatrizFuncion(f, &matrizVacia);
+                }
+            }
+        }
+    }
+}
+
+// ==========================================================
+// 2. CARGA MASIVA DE CLIENTES Y RESERVAS
+// ==========================================================
+void GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash) {
+    QFile archivo(ruta);
+    if (!archivo.open(QIODevice::ReadOnly)) return;
+
+    QByteArray datos = archivo.readAll();
+    archivo.close();
+
+    QJsonDocument doc = QJsonDocument::fromJson(datos);
+    if (doc.isNull() || !doc.isObject()) return;
+
+    QJsonObject root = doc.object();
+    if (root.contains("clientes") && root["clientes"].isArray()) {
+        QJsonArray arregloClientes = root["clientes"].toArray();
+
+        for (int i = 0; i < arregloClientes.size(); i++) {
+            QJsonObject objCliente = arregloClientes[i].toObject();
+
+            // Instanciamos e insertamos al cliente en el Árbol B
+            Cliente c(
+                objCliente["id"].toString().toStdString(),
+                objCliente["nombre"].toString().toStdString(),
+                objCliente["correo"].toString().toStdString(),
+                objCliente["telefono"].toString().toStdString(),
+                objCliente["password"].toString().toStdString(),
+                objCliente["tipo"].toString().toStdString()
+                );
+            arbolB->insertar(c);
+
+            // Verificamos si trae reservas y las metemos a la Tabla Hash
+            if (objCliente.contains("reservas") && objCliente["reservas"].isArray()) {
+                QJsonArray arregloReservas = objCliente["reservas"].toArray();
+                for (int j = 0; j < arregloReservas.size(); j++) {
+                    QJsonObject objRes = arregloReservas[j].toObject();
+
+                    Reserva r(
+                        objRes["codigo reserva"].toString().toStdString(),
+                        objRes["codigo funcion"].toString().toStdString(),
+                        objRes["fila"].toInt(),
+                        objRes["columna"].toInt(),
+                        objRes["fecha reserva"].toString().toStdString()
+                        );
+                    hash->insertar(r);
+                }
+            }
+        }
+    }
+}
+
+// ==========================================================
+// 3. GUARDAR EL ESTADO DE LA MATRIZ (PERSISTENCIA)
+// ==========================================================
+void GestorJSON::persistirMatrizFuncion(Funcion f, MatrizDispersa* matriz) {
+    QString ruta = QCoreApplication::applicationDirPath() + "/" + QString::fromStdString(f.archivo_asientos);
+
+    QJsonObject root;
+    root["codigo_funcion"] = QString::fromStdString(f.codigo_funcion);
+
+    QJsonArray asientosOcupados;
+
+    // Recorremos la Matriz Dispersa para extraer los nodos ocupados
+    if (matriz->raiz != nullptr) {
+        NodoMatriz* auxFila = matriz->raiz->abajo;
+        while (auxFila != nullptr) {
+            NodoMatriz* auxCol = auxFila->derecha;
+            while (auxCol != nullptr) {
+                QJsonObject asiento;
+                asiento["fila"] = auxCol->fila;
+                asiento["columna"] = auxCol->columna;
+                // NOTA: En la Fase 2, el "cliente" de la matriz guarda el codigo_reserva
+                asiento["codigo_reserva"] = QString::fromStdString(auxCol->cliente);
+
+                asientosOcupados.append(asiento);
+                auxCol = auxCol->derecha;
+            }
+            auxFila = auxFila->abajo;
+        }
+    }
+
+    root["asientos_ocupados"] = asientosOcupados;
+    QJsonDocument doc(root);
+
+    QFile archivo(ruta);
+    if (archivo.open(QIODevice::WriteOnly)) {
+        archivo.write(doc.toJson());
+        archivo.close();
+    }
+}
+
+// ==========================================================
+// 4. CARGAR LA MATRIZ DE UNA FUNCIÓN ESPECÍFICA
+// ==========================================================
+void GestorJSON::cargarMatrizFuncion(Funcion f, MatrizDispersa* matriz) {
+    // 1. Vaciamos la matriz actual e inicializamos la estructura con sus dimensiones
+    matriz->eliminarFuncion();
+    matriz->crearFuncion(f.filas, f.columnas);
+
+    // 2. Buscamos el archivo JSON de esta función
+    QString ruta = QCoreApplication::applicationDirPath() + "/" + QString::fromStdString(f.archivo_asientos);
+    QFile archivo(ruta);
+
+    // Si no existe, es una función nueva sin reservas, devolvemos la matriz vacía
+    if (!archivo.open(QIODevice::ReadOnly)) return;
+
+    QByteArray datos = archivo.readAll();
+    archivo.close();
+
+    QJsonDocument doc = QJsonDocument::fromJson(datos);
+    if (doc.isNull() || !doc.isObject()) return;
+
+    QJsonObject root = doc.object();
+    if (root.contains("asientos_ocupados") && root["asientos_ocupados"].isArray()) {
+        QJsonArray asientos = root["asientos_ocupados"].toArray();
+
+        for (int i = 0; i < asientos.size(); i++) {
+            QJsonObject asiento = asientos[i].toObject();
+            int fila = asiento["fila"].toInt();
+            int col = asiento["columna"].toInt();
+            string cod_reserva = asiento["codigo_reserva"].toString().toStdString();
+
+            // Insertamos en la matriz. Usaremos el campo "cliente" de NodoMatriz para guardar el código de la reserva.
+            matriz->reservar(fila, col, cod_reserva);
+        }
+    }
+}

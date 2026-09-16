@@ -25,6 +25,7 @@ SOURCES += \
     Modelos/beneficio.cpp \
     Modelos/cliente.cpp \
     Modelos/funcion.cpp \
+    Modelos/gestorjson.cpp \
     Modelos/promocion.cpp \
     Modelos/reserva.cpp \
     main.cpp \
@@ -55,6 +56,7 @@ HEADERS += \
     Modelos/beneficio.h \
     Modelos/cliente.h \
     Modelos/funcion.h \
+    Modelos/gestorjson.h \
     Modelos/promocion.h \
     Modelos/reserva.h \
     mainwindow.h \
