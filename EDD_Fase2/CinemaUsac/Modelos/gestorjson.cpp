@@ -144,6 +144,30 @@ void GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash
                         );
                     hash->insertar(r); // Inserción a la Tabla Hash
 
+                    // [NUEVO] Actualizar el archivo F00X_funcion.json de la función
+                    QString rutaFunc = QCoreApplication::applicationDirPath() + "/" + QString::fromStdString(r.codigo_funcion) + "_funcion.json";
+                    QFile fileFunc(rutaFunc);
+                    if (fileFunc.open(QIODevice::ReadWrite)) {
+                        QByteArray dataFunc = fileFunc.readAll();
+                        QJsonDocument docFunc = QJsonDocument::fromJson(dataFunc);
+                        if (docFunc.isObject()) {
+                            QJsonObject rootFunc = docFunc.object();
+                            QJsonArray asientos = rootFunc["asientos_ocupados"].toArray();
+                            
+                            QJsonObject nuevoAsiento;
+                            nuevoAsiento["fila"] = r.fila;
+                            nuevoAsiento["columna"] = r.columna;
+                            nuevoAsiento["codigo_reserva"] = QString::fromStdString(r.codigo_reserva);
+                            
+                            asientos.append(nuevoAsiento);
+                            rootFunc["asientos_ocupados"] = asientos;
+                            
+                            fileFunc.resize(0);
+                            fileFunc.write(QJsonDocument(rootFunc).toJson());
+                        }
+                        fileFunc.close();
+                    }
+
                     // ---> ENLACE RELACIONAL: Guardamos la referencia en el cliente <---
                     if (c.cantidad_reservas < 100) {
                         c.codigos_reservas[c.cantidad_reservas] = r.codigo_reserva;
