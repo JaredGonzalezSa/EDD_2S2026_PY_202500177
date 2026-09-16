@@ -11,13 +11,17 @@ SOURCES += \
     ../Vistas/panelcliente.cpp \
     ../Vistas/panellogin.cpp \
     Estructuras/arbolavl.cpp \
+    Estructuras/arbolb.cpp \
     Estructuras/listabeneficios.cpp \
     Estructuras/listapromociones.cpp \
     Estructuras/matrizdispersa.cpp \
     Estructuras/nodoavl.cpp \
+    Estructuras/nodob.cpp \
     Estructuras/nodobeneficio.cpp \
+    Estructuras/nodohash.cpp \
     Estructuras/nodomatriz.cpp \
     Estructuras/nodopromocion.cpp \
+    Estructuras/tablahash.cpp \
     Modelos/beneficio.cpp \
     Modelos/cliente.cpp \
     Modelos/funcion.cpp \
@@ -37,13 +41,17 @@ HEADERS += \
     ../Vistas/panelcliente.h \
     ../Vistas/panellogin.h \
     Estructuras/arbolavl.h \
+    Estructuras/arbolb.h \
     Estructuras/listabeneficios.h \
     Estructuras/listapromociones.h \
     Estructuras/matrizdispersa.h \
     Estructuras/nodoavl.h \
+    Estructuras/nodob.h \
     Estructuras/nodobeneficio.h \
+    Estructuras/nodohash.h \
     Estructuras/nodomatriz.h \
     Estructuras/nodopromocion.h \
+    Estructuras/tablahash.h \
     Modelos/beneficio.h \
     Modelos/cliente.h \
     Modelos/funcion.h \
