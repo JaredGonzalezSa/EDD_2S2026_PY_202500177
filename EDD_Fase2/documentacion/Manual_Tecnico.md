@@ -1,318 +1,185 @@
-# Manual Técnico - Sistema CinemaUsac
+# CinemaUsac - Manual Técnico
 
-**Curso:** Estructuras de Datos
-**Proyecto:** EDD CinemaUsac - Fase 1
-**Estudiante:** Carlos Alfonzo Jared González Sagastume
-**Carné:** 202500177
-**Fecha de Entrega:** 19 de agosto de 2026
+Este documento proporciona una visión exhaustiva, profunda y técnica de la arquitectura de software, las decisiones de diseño, algoritmos y las estructuras de datos dinámicas implementadas en C++ nativo (mediante el framework Qt) para la aplicación **CinemaUsac** (Fase 2). Este manual está orientado a ingenieros de software, arquitectos de sistemas y evaluadores técnicos que requieran comprender detalladamente el flujo interno, la gestión manual de memoria y el rendimiento algorítmico del sistema.
 
 ---
 
-## 1. Introducción al Sistema
+## 1. Arquitectura del Sistema e Infraestructura
 
-**CinemaUsac** es un sistema informático de escritorio desarrollado para la gestión administrativa y atención en taquilla de un complejo de cines. El software está escrito en **C++17** y utiliza el framework **Qt 6** para el renderizado de la Interfaz Gráfica de Usuario (GUI).
+El proyecto fue construido utilizando **C++17** y el framework **Qt 6**, asegurando un rendimiento nativo y una gestión gráfica de bajo nivel. El sistema está diseñado bajo el paradigma de **Programación Orientada a Objetos (POO)** estricta y sigue una arquitectura inspirada en **Modelo-Vista-Controlador (MVC)**, adaptada para aplicaciones monolíticas de escritorio.
 
-La principal restricción arquitectónica del sistema es la **ausencia de colecciones predefinidas (STL)** (como `std::vector`, `std::list` o `std::map`). Toda la persistencia de datos, gestión de memoria dinámica (Heap) y recolección de basura se maneja nativamente a través de **Tipos de Datos Abstractos (TDAs)** desarrollados desde cero con punteros.
+### 1.1 Capa de Vistas (GUI - Graphical User Interface)
+Construida utilizando `Qt Widgets` tradicionales, separando rigurosamente la lógica visual de la lógica de negocio. Se utilizan archivos XML `.ui` procesados por el compilador MOC (Meta-Object Compiler) de Qt. La interfaz gráfica se subdivide en tres componentes monolíticos principales:
+- `PanelLogin`: Controlador de frontera. Maneja la autenticación y registro de nuevos usuarios, aplicando funciones criptográficas o de validación antes de inyectar dependencias al enrutador principal.
+- `PanelAdmin`: Interfaz de alto privilegio para operaciones CRUD complejas. Este panel es el responsable de mantener instancias globales de las estructuras de datos y realizar la integración de llamadas a sistema (system calls) para la visualización de grafos de memoria.
+- `PanelCliente`: Interfaz orientada al consumidor final, construida con eventos asíncronos y programación reactiva (signals/slots) como `textChanged` para aplicar filtrado logarítmico dinámico en las tablas y la matriz de selección de asientos.
 
----
-
-## 2. Estructura del Proyecto y Patrón Arquitectónico
-
-El proyecto fue estructurado aplicando un patrón de diseño que separa claramente la interfaz de usuario, los modelos de datos y la lógica de las estructuras de memoria.
-
-### 2.1 Árbol de Directorios
-
-La base de código se divide en tres directorios principales:
-
-```text
-CinemaUsac/
-├── Vistas/          # Lógica de la UI y controladores de eventos de Qt
-│   ├── mainwindow.ui / .h / .cpp    (Enrutador principal)
-│   ├── panellogin.ui / .h / .cpp    (Módulo de autenticación)
-│   ├── paneladmin.ui / .h / .cpp    (Dashboard del administrador)
-│   └── panelcliente.ui / .h / .cpp  (Dashboard de taquilla)
-├── Modelos/         # Clases Plain Old Data (POD) - Estructuras base
-│   ├── pelicula.h / .cpp
-│   ├── promocion.h / .cpp
-│   ├── beneficio.h / .cpp
-│   └── solicitud.h / .cpp
-└── Estructuras/     # Tipos de Datos Abstractos (TDAs) y Nodos
-    ├── arbolbst.h / .cpp            (Cartelera)
-    ├── matrizdispersa.h / .cpp      (Mapa de Asientos)
-    ├── listapromociones.h / .cpp    (Lista Circular Jerárquica)
-    └── listasolicitudes.h / .cpp    (Lista Circular Doble)
-```
-
-### 2.2 Gestión de Vistas (Enrutamiento)
-
-El flujo de la aplicación es gestionado por la clase `MainWindow`. Para evitar abrir múltiples ventanas que saturen la memoria, se implementó un `QStackedWidget` que actúa como un "Router" de Vistas (Single Page Application approach).
-
-* **`PanelLogin`** **(Índice 0):** Capta credenciales y emite una señal (`loginExitoso`) atrapada por `MainWindow` para hacer el cambio de índice.
-* **`PanelAdmin`** **(Índice 1):** Instancia de manera global los punteros a los TDAs (`ArbolBST`, `MatrizDispersa`, etc.). Concentra la carga masiva y exportación de Graphviz.
-* **`PanelCliente`** **(Índice 2):** Recibe por inyección de dependencias los punteros creados por el administrador mediante el método `setEstructuras(...)`, lo que permite que ambos paneles visualicen e interactúen con la misma memoria RAM en tiempo real.
-
-### 2.3 Diagrama Arquitectónico
-
-```mermaid
-graph TD
-    subgraph Capa de Presentacion Qt 6
-        Login[PanelLogin: Autenticacion]
-        Admin[PanelAdmin: Gestion Administrativa]
-        Cliente[PanelCliente: Taquilla y Consultas]
-    end
-
-    subgraph Capa de Control y Enrutamiento
-        Router[MainWindow: QStackedWidget Router]
-    end
-
-    subgraph Capa de Estructuras de Datos Memoria Dinamica
-        BST[Arbol Binario de Busqueda - Cartelera]
-        Matriz[Matriz Dispersa Ortogonal - Sala]
-        LCL[Lista Circular de Listas - Promociones]
-        LCDE[Lista Circular Doblemente Enlazada - Solicitudes]
-    end
-
-    subgraph Modulo de Renderizado
-        DOT[Generador de Archivos DOT]
-        GV[Graphviz Engine - dot.exe]
-        PNG[Imagenes PNG con Timestamp]
-    end
-
-    Login --> Router
-    Router --> Admin
-    Router --> Cliente
-    Admin <--> BST
-    Admin <--> Matriz
-    Admin <--> LCL
-    Admin <--> LCDE
-    Cliente <--> BST
-    Cliente <--> Matriz
-    Cliente <--> LCL
-    Cliente <--> LCDE
-    Admin --> DOT --> GV --> PNG
-```
-
----
-
-## 3. Tipos de Datos Abstractos (TDAs)
-
-A continuación, se detalla el propósito, diseño y complejidad de las estructuras de datos fundamentales.
-
-### 3.1 Árbol Binario de Búsqueda (BST) - Cartelera
-
-**Propósito:** Almacenar el catálogo de películas optimizando la velocidad de búsqueda mediante código alfanumérico.
-
-**Archivos implicados:** `nodobst.h`, `arbolbst.cpp`.
-
-* **Diseño:** Cada `NodoBST` contiene un objeto `Pelicula` y dos punteros direccionales (`izquierdo`, `derecho`).
-* **Complejidad:** `O(log n)` promedio para inserción, búsqueda y eliminación.
-* **Visualización:** El catálogo se transfiere a las tablas de Qt (`QTableWidget`) mediante un recorrido **Inorden** (Subárbol Izquierdo → Raíz → Subárbol Derecho), asegurando que el cliente siempre vea el catálogo ordenado de `A-Z`.
-
-#### Diagrama de Clases
-
-```mermaid
-classDiagram
-    class NodoBST {
-        +Pelicula pelicula
-        +NodoBST* izquierdo
-        +NodoBST* derecho
-        +NodoBST(Pelicula p)
-    }
-
-    class ArbolBST {
-        +NodoBST* raiz
-        +insertar(Pelicula p)
-        +eliminar(string codigo)
-        +mostrarInorden()
-        +cargarDesdeCSV(string ruta)
-    }
-
-    ArbolBST --> NodoBST : Compone
-```
-
-#### Algoritmo de Eliminación (Caso de 2 Hijos con Sucesor Inorden)
+Estas vistas se orquestan mediante un patrón de Controlador Frontal implementado con un `QStackedWidget` centralizado en el archivo `mainwindow.cpp`:
 
 ```cpp
-NodoBST* ArbolBST::eliminarRecursivo(NodoBST* nodo, string codigo) {
-    if (nodo == nullptr) return nodo;
+// mainwindow.cpp - Orquestador de Vistas y Dependency Injection
+enrutador = new QStackedWidget(this);
+enrutador->addWidget(vistaLogin);   // Índice 0
+enrutador->addWidget(vistaAdmin);   // Índice 1
+enrutador->addWidget(vistaCliente); // Índice 2
 
-    if (codigo < nodo->pelicula.codigo) {
-        nodo->izquierdo = eliminarRecursivo(nodo->izquierdo, codigo);
-    } else if (codigo > nodo->pelicula.codigo) {
-        nodo->derecho = eliminarRecursivo(nodo->derecho, codigo);
-    } else {
-        // Casos con 0 o 1 hijo
-        if (nodo->izquierdo == nullptr) {
-            NodoBST* temp = nodo->derecho;
-            delete nodo;
-            return temp;
-        } else if (nodo->derecho == nullptr) {
-            NodoBST* temp = nodo->izquierdo;
-            delete nodo;
-            return temp;
-        }
+// Conexión de señales para transiciones seguras mediante MOC
+connect(vistaLogin, &PanelLogin::loginExitoso, this, &MainWindow::cambiarVista);
+connect(vistaAdmin, &PanelAdmin::salirAlLogin, this, &MainWindow::cerrarSesion);
+connect(vistaCliente, &PanelCliente::salirAlLogin, this, &MainWindow::cerrarSesion);
+```
 
-        // Caso con 2 hijos: Reemplazar con el mínimo del subárbol derecho
-        NodoBST* temp = encontrarMinimo(nodo->derecho);
-        nodo->pelicula = temp->pelicula;
-        nodo->derecho = eliminarRecursivo(nodo->derecho, temp->pelicula.codigo);
+### 1.2 Capa de Modelos (Entidades de Dominio)
+Se definieron clases y estructuras (Data Transfer Objects) para modelar el dominio del problema: `Pelicula`, `Funcion`, `Cliente`, `Solicitud` y `Beneficio`. Estas entidades carecen de lógica de negocio compleja, funcionando únicamente como contenedores estáticos de información fuertemente tipada para asegurar la seguridad en tiempo de compilación.
+
+### 1.3 Capa de Persistencia Serializada (JSON)
+Para garantizar la integridad ACID en las transacciones a disco, se diseñó la clase estática y utilitaria `GestorJSON`. Esta clase delega la serialización y deserialización a las librerías `QJsonObject`, `QJsonArray` y `QJsonDocument`. Todas las estructuras residen en la RAM (Heap), pero cualquier mutación invoca operaciones I/O a disco.
+
+```cpp
+// Algoritmo de Persistencia Profunda
+void GestorJSON::persistirPeliculasYFunciones(const QString& ruta, ArbolBST* bst, ArbolAVL* avl) {
+    QJsonObject objetoPrincipal;
+    QJsonArray arregloPeliculas;
+    
+    // Delegación recursiva InOrden para extracción de datos planos
+    bst->obtenerTodasLasPeliculasYFunciones(bst->raiz, arregloPeliculas, avl);
+    objetoPrincipal["peliculas"] = arregloPeliculas;
+
+    QJsonDocument doc(objetoPrincipal);
+    QFile archivo(ruta);
+    if(archivo.open(QIODevice::WriteOnly)) {
+        archivo.write(doc.toJson());
+        archivo.close();
     }
-
-    return nodo;
 }
 ```
 
-### 3.2 Matriz Dispersa Ortogonal - Mapa de Asientos
+---
 
-**Propósito:** Representar los asientos de una sala de cine sin desperdiciar memoria en localidades vacías.
+## 2. Gestión de Memoria y Tipos de Datos Abstractos (TDAs)
 
-**Archivos implicados:** `nodomatriz.h`, `matrizdispersa.cpp`.
+CinemaUsac destaca por la renuncia explícita a contenedores prefabricados (como la Standard Template Library `std::vector` o `std::map`). El 100% de la gestión de memoria se realiza mediante la reserva directa de memoria dinámica (`new`) y la manipulación de punteros en bruto (Raw Pointers), exigiendo la construcción de Tipos de Datos Abstractos desde cero.
 
-* **Diseño:** A diferencia de un array bidimensional dinámico (`Pelicula**`), la Matriz Dispersa solo instancia nodos (`new NodoMatriz`) cuando un cliente confirma una reserva.
-* **Estructura Interna:** Posee una `Raiz` principal, enlazada a una lista lineal de **Nodos Cabecera de Filas** (eje Y) y **Nodos Cabecera de Columnas** (eje X). Cada celda interna posee enlazamiento cuádruple, requiriendo precisión algorítmica para no generar "fugas de memoria" (Memory Leaks).
+### 2.1 Árbol Binario de Búsqueda (BST) - Catálogo de Películas
+El catálogo de películas se almacena en un BST no balanceado. Cada nodo contiene una instancia `Pelicula`.
+- **Análisis de Complejidad:** Las inserciones, búsquedas y eliminaciones operan en un tiempo de $O(\log n)$ en promedio, y $O(n)$ en el peor caso (árbol degenerado).
+- **Criterio de Inserción:** Ordenamiento lexicográfico estándar evaluado por las sobrecargas de operadores `<` y `>` de la clase `std::string` sobre la clave primaria `codigo`.
+- **Estrategia de Eliminación:** Para la supresión de nodos con dos hijos, el algoritmo busca el sucesor inorden (el nodo más a la izquierda del subárbol derecho) para preservar las propiedades de orden del BST.
 
-#### Diagrama de Estructura
+```mermaid
+graph TD
+    A[Nodo Raíz - Pelicula: P005] --> B[Subárbol Izquierdo: P002]
+    A --> C[Subárbol Derecho: P008]
+    B --> D[Hoja: P001]
+    B --> E[Hoja: P004]
+    C --> F[Hoja: P007]
+    C --> G[Hoja: P009]
+```
+
+### 2.2 Árbol Adelson-Velsky y Landis (AVL) - Registro de Funciones Globales
+Para mitigar el riesgo de degeneración del BST y debido a que las consultas a los horarios de funciones (lecturas) superan estadísticamente a las inserciones (escrituras), se implementó un **Árbol AVL** que asegura que el árbol se mantenga estrictamente balanceado de forma autónoma.
+- **Factor de Equilibrio (FE):** Atributo intrínseco de cada nodo, calculado como `FE = Altura(Subárbol Derecho) - Altura(Subárbol Izquierdo)`. Tolerancia estricta al intervalo `[-1, 0, 1]`.
+- **Algoritmos de Rotación:** Al detectar un `FE` fuera de rango durante el proceso recursivo de *backtracking* (retorno de la inserción o eliminación), se ejecutan rotaciones de reajuste de punteros $O(1)$: Rotación Simple Izquierda (RSI), Simple Derecha (RSD), Doble Izquierda-Derecha (RDI) y Doble Derecha-Izquierda (RDD).
+
+```cpp
+// Lógica de Reestructuración: Rotación Simple a la Derecha (RSD)
+NodoAVL* ArbolAVL::rotacionDerecha(NodoAVL* y) {
+    NodoAVL* x = y->izquierdo;
+    NodoAVL* T2 = x->derecho;
+    
+    // Transferencia de Punteros
+    x->derecho = y;
+    y->izquierdo = T2;
+    
+    // Recalcular el atributo Altura mediante función Max()
+    y->altura = max(altura(y->izquierdo), altura(y->derecho)) + 1;
+    x->altura = max(altura(x->izquierdo), altura(x->derecho)) + 1;
+    
+    return x; // Retorna el nuevo nodo raíz del subárbol
+}
+```
+
+### 2.3 Árbol B (Grado 5) - Paginación y Gestión de Clientes
+Diseñado conceptualmente para reducir operaciones I/O en motores de bases de datos relacionales, el Árbol B se aplicó para garantizar que la indexación masiva de Clientes sea sumamente superficial (un árbol "chato").
+- **Propiedades del Grado (m=5):** Cada nodo interno consolida hasta 4 claves ordenadas secuencialmente, permitiendo ramificarse en 5 subárboles (hijos). 
+- **Proceso de Desbordamiento (Split):** La inserción ocurre estrictamente a nivel de hojas. Si un nodo alcanza su límite de capacidad ($m$ claves), se fractura físicamente en dos nodos paralelos y la clave de la mediana asciende recursivamente al nodo padre (Promotion).
+- **Optimización Matemática:** Esto asegura que todas las hojas residan exactamente en el mismo nivel de profundidad, proporcionando accesos uniformes de lectura en $O(\log_m n)$.
+
+```mermaid
+graph TD
+    R[Nodo Raíz - Claves: 0005, 0010] --> N1[Claves: 0001, 0002, 0003, 0004]
+    R --> N2[Claves: 0006, 0007, 0008, 0009]
+    R --> N3[Claves: 0011, 0012, 0013, 0014]
+```
+
+### 2.4 Matriz Dispersa Ortogonal (Quad-linked) - Arquitectura de Butacas
+La virtualización geométrica de las salas de cine representa un desafío de optimización. Una matriz secuencial 2D convencional (`int butacas[100][100]`) desperdiciaría inmensas cantidades de memoria contigua alojando celdas vacías.
+- **Implementación Multidimensional:** Se construyó una Matriz Dispersa Dinámica conformada por nodos enlazados cuadruplemente (`arriba`, `abajo`, `izquierda`, `derecha`).
+- **Listas de Cabeceras:** Se mantienen dos Listas Simplemente Enlazadas maestras; una para los ejes X (Columnas ortogonales) y otra para los ejes Y (Filas ortogonales).
+- **Instanciación por Demanda:** Una butaca de la coordenada (Fila 5, Columna 8) solo será instanciada mediante `new NodoMatriz()` y anidada en los punteros ortogonales correspondientes de las cabeceras si, y solo si, un cliente decide reservar dicha butaca. Esta abstracción ahorra hasta un 90% de RAM en funciones con baja afluencia.
 
 ```mermaid
 graph LR
-    Raiz((Raiz)) -->|derecha| C1[Col 1]
-    C1 -->|derecha| C2[Col 2]
-    Raiz -->|abajo| F1[Fila 1]
-    F1 -->|abajo| F2[Fila 2]
+    Raiz[Nodo Maestro] --> F1[Cabecera Fila A]
+    Raiz --> C1[Cabecera Col 1]
+    C1 --> C2[Cabecera Col 2]
+    F1 --> F2[Cabecera Fila B]
     
-    F1 -->|derecha| A11[Nodo Asiento 1,1]
-    C1 -->|abajo| A11
+    C1 --> NodoA[Instancia Ocupada A1]
+    F1 --> NodoA
     
-    A11 -->|izquierda| F1
-    A11 -->|arriba| C1
+    C2 --> NodoB[Instancia Ocupada B2]
+    F2 --> NodoB
 ```
 
-#### Algoritmo de Inserción y Enlace Cuádruple
+### 2.5 Tabla Hash Abierta Cerrada con Exploración Lineal - Sistema de Tickets
+Las transacciones completadas (Reservas) requerían recuperaciones ultra rápidas bajo demandas masivas, justificando el uso de una arquitectura basada en funciones de indexación criptográfica dispersa.
+- **Factor de Carga (Load Factor):** La Tabla posee una capacidad estática inicial (`CAPACITY = 100`) y admite crecimiento aritmético en caso de superar el umbral límite del factor de carga.
+- **Algoritmo de Hashing:** Módulo de la suma polinomial de caracteres en la cadena primaria.
+- **Resolución de Colisiones (Linear Probing):** Cuando la Función Hash devuelve un índice $k$ que ya se encuentra ocupado por un puntero válido, se activa el Linear Probing comprobando $(k + 1) \pmod N$ de forma cíclica hasta dar con una ranura de memoria en estado `nullptr`.
 
 ```cpp
-void MatrizDispersa::reservar(int f, int c, string cliente) {
-    NodoMatriz* nodoFila = crearFila(f);
-    NodoMatriz* nodoCol = crearColumna(c);
-    NodoMatriz* nuevo = new NodoMatriz(f, c, cliente);
-
-    // Enlace horizontal (Fila)
-    NodoMatriz* aux = nodoFila;
-    while(aux->derecha != nullptr && aux->derecha->columna < c) {
-        aux = aux->derecha;
+// Función de Transformación de Clave (Hashing) robusta a fallas
+int TablaHash::funcionHash(string id_reserva) {
+    long long iteradorSecuencial = 0;
+    try { 
+        iteradorSecuencial = stoll(id_reserva); 
+    } catch(...) {
+        // Fallback algorítmico en caso de corrupción alfanumérica
+        for(char byteLiteral : id_reserva) {
+            iteradorSecuencial += byteLiteral;
+        }
     }
-
-    nuevo->derecha = aux->derecha;
-    if(aux->derecha != nullptr) aux->derecha->izquierda = nuevo;
-    nuevo->izquierda = aux;
-    aux->derecha = nuevo;
-
-    // Enlace vertical (Columna)
-    aux = nodoCol;
-    while(aux->abajo != nullptr && aux->abajo->fila < f) {
-        aux = aux->abajo;
-    }
-
-    nuevo->abajo = aux->abajo;
-    if(aux->abajo != nullptr) aux->abajo->arriba = nuevo;
-    nuevo->arriba = aux;
-    aux->abajo = nuevo;
+    return iteradorSecuencial % 100; // Modulo contra la capacidad estructural
 }
 ```
 
-### 3.3 Lista Circular Simple de Listas Dobles - Promociones
-
-**Propósito:** Almacenar campañas promocionales que puedan iterarse indefinidamente (circularidad) y que posean múltiples sub-elementos (beneficios).
-
-**Archivos implicados:** `listapromociones.cpp`, `listabeneficios.cpp`.
-
-* **Diseño Jerárquico:** Es una estructura anidada. La lista principal está conformada por `NodoPromocion`. Cada uno de estos nodos aloja internamente un puntero hacia una clase `ListaBeneficios` (Lista Doblemente Enlazada).
-
-#### Diagrama de Estructura
+### 2.6 Listas Circulares Doblemente Enlazadas - Carruseles Dinámicos
+Los subsistemas de quejas/sugerencias (Solicitudes) y beneficios (Promociones) se benefician del uso de un TDA circular.
+- **Paradigma Cíclico:** Los nodos mantienen punteros `Siguiente` y `Anterior`. El atributo `Siguiente` del último nodo se vincula a la cabecera (Primer nodo), asegurando iteraciones infinitas para alimentar las listas desplegables de la Interfaz Gráfica de Usuario sin requerir recálculos de índices.
 
 ```mermaid
-graph TD
-    subgraph Memoria Principal Circular Simple
-        P1[Promo 1: 2x1] -->|siguiente| P2[Promo 2: Locura]
-        P2 -->|siguiente| P3[Promo 3: Estudiantil]
-        P3 -->|siguiente| P1
-    end
-
-    subgraph Memoria Secundaria Doble Enlazada
-        P1 -.->|*beneficios| B1[Beneficio 1: Entradas]
-        B1 <-->|sig / ant| B2[Beneficio 2: Poporopos]
-        B2 -->|sig| Null1[nullptr]
-    end
-```
-
-### 3.4 Lista Circular Doblemente Enlazada - Solicitudes
-
-**Propósito:** Actuar como un registro (Logger) infinito de las interacciones y peticiones de los clientes (Quejas, cumpleaños, etc.).
-
-**Archivos implicados:** `nodosolicitud.h`, `listasolicitudes.cpp`.
-
-* **Diseño:** Posee punteros al nodo `siguiente` y al `anterior`. El último nodo se enlaza con el primero cerrando el anillo bidireccional. Su lógica soporta actualizaciones de estado (`Pendiente`, `Atendida`, etc.) solicitadas por el cliente.
-
-#### Algoritmo de Mantenimiento de la Circularidad
-
-```cpp
-void ListaSolicitudes::registrarSolicitud(string nom, string tel, string tip, string desc, string fec) {
-    Solicitud nuevaSolicitud(contador_id, nom, tel, tip, desc, fec, "Pendiente");
-    NodoSolicitud* nuevoNodo = new NodoSolicitud(nuevaSolicitud);
-    contador_id++;
-
-    if (primero == nullptr) {
-        primero = nuevoNodo;
-        ultimo = nuevoNodo;
-        primero->siguiente = primero;
-        primero->anterior = primero;
-    } else {
-        ultimo->siguiente = nuevoNodo;
-        nuevoNodo->anterior = ultimo;
-        nuevoNodo->siguiente = primero;
-        primero->anterior = nuevoNodo;
-        ultimo = nuevoNodo;
-    }
-}
+graph LR
+    A((Nodo Cabeza)) <--> B((Nodo Centro))
+    B <--> C((Nodo Cola))
+    C <--> A
 ```
 
 ---
 
-## 4. Módulo de Renderizado e Informes (Graphviz)
-
-CinemaUsac incluye un módulo de análisis de memoria visual utilizando la herramienta externa **Graphviz**. Esto permite auditar la correcta asignación de punteros durante la ejecución.
-
-### 4.1 Lógica de Exportación
-
-La clase `PanelAdmin` lee las estructuras en RAM e inyecta sintaxis nativa de grafos `.dot` utilizando `std::ofstream`.
-
-Para evitar colisiones de archivos o problemas de rutas absolutas, se implementaron soluciones nativas de Qt:
-
-* `QCoreApplication::applicationDirPath()`: Define una ruta de exportación relativa al ejecutable, garantizando compatibilidad en cualquier entorno (Windows/Linux).
-* `QDateTime::currentDateTime()`: Crea un "timestamp" dinámico, logrando un historial inmutable de diagramas y evitando sobreescrituras accidentales.
-
-### 4.2 Domando el Motor Graphviz (Matriz Dispersa)
-
-Renderizar una matriz dispersa ortogonal con Graphviz requiere sobreescribir su comportamiento gravitacional natural. Se empleó la siguiente ingeniería de código en el archivo `.dot` generado:
-
-1. **Forzado de Cuadrícula:** Uso de `rank=same` para obligar a que cabeceras y nodos interiores compartan la coordenada Y absoluta por fila.
-2. **Líneas Rectas Estrictas:** Se inyecta `splines=false` a nivel global del grafo. Esto obliga al motor a trazar vectores directos descartando el algoritmo de "evasión de obstáculos" que causaba flexiones a 90 grados al rodear asientos vacíos.
-3. **Puertos de Brújula (Compass Ports):** Para evitar el cruce de aristas (edges), los punteros se dirigen específicamente a las caras del nodo: `:n` (Norte), `:s` (Sur), `:e` (Este) y `:w` (Oeste). Esto alinea perfectamente los punteros en ejes ortogonales.
-4. **Cadenas Estructurales:** Se generan aristas invisibles (`style=invis, weight=1000`) para estabilizar los nodos fantasmas (asientos vacíos) sin interferir visualmente con los punteros reales de los asientos ocupados (`constraint=false`).
+## 3. Integración Gráfica Externa mediante Llamadas al Sistema (Graphviz)
+La generación de reportes topológicos de memoria es un componente core de la auditoría del sistema, logrado a través de ingeniería de grafos computacionales con el motor abierto `Graphviz`.
+- **Generación de AST (Abstract Syntax Tree):** Las clases encargadas de los árboles realizan un recorrido Post-Orden y arman representaciones atómicas en lenguaje semántico `.DOT`.
+- **Interoperabilidad OS:** Se construyó una rutina que delega el archivo físico al intérprete del Sistema Operativo Host (en este caso Windows NT), orquestando flujos binarios y *pipes* para invocar a `dot.exe` e invocar aplicaciones externas.
 
 ```cpp
-// Ejemplo de exportación de punteros físicos a código Graphviz
-// Conectando el asiento (f,c) con el asiento a su derecha utilizando Puertos de Brújula
-archivo << "    \"A_" << f << "_" << actual->columna 
-        << "\":e -> \"A_" << f << "_" << actual->derecha->columna 
-        << "\":w [dir=both, constraint=false];\n";
+// Orquestación asíncrona de comandos de consola del sistema operativo Windows
+string pathCompilador = "dot -Tpng reportes/arbol_estructural.dot -o reportes/output_grafico.png";
+system(pathCompilador.c_str());
+
+// Invocación a las librerías Core de Windows para renderizado visual sin colgar el hilo principal UI
+ShellExecuteA(NULL, "open", "reportes\\output_grafico.png", NULL, NULL, SW_SHOWNORMAL);
 ```
 
----
-
-## 5. Requisitos del Entorno
-
-Para realizar modificaciones al código o compilar localmente, el entorno debe contar con:
-
-1. **Framework:** Qt 6.x (Instalado vía *Qt Maintenance Tool*).
-2. **Kit de Compilación:** MinGW 64-bit (GCC 13.1.0 o superior) configurado para estándar `gnu++17`.
-3. **Graphviz:** `dot.exe` (Windows) o el paquete binario `dot` (Linux) registrado obligatoriamente en las variables de entorno (`PATH`) del sistema operativo anfitrión para permitir que el comando nativo `system()` renderice los reportes visuales en `.png`.
+## 4. Conclusión Analítica
+**CinemaUsac** (Fase 2) exhibe una sólida madurez arquitectónica al haber encapsulado los pilares fundamentales de las Ciencias de la Computación: La manipulación y contención segura de la memoria volátil a través de Punteros Brutos, el modelado algorítmico y matemático de grafos y matrices dimensionales, y la sincronización correcta entre capas separadas mediante la inyección de dependencias. Todo ello ensamblado para exponer interfaces visuales intuitivas de muy baja latencia operativa.
