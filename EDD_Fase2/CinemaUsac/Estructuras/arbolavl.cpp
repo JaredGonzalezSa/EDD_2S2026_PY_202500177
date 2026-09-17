@@ -179,3 +179,37 @@ NodoAVL* ArbolAVL::eliminarRecursivo(NodoAVL* nodo, string codigo_funcion) {
 
     return nodo;
 }
+
+// === Funciones por Película ===
+void ArbolAVL::obtenerFuncionesPorPelicula(string codPeli, QStringList& lista) {
+    obtenerFuncionesPorPeliculaRecursivo(raiz, codPeli, lista);
+}
+
+void ArbolAVL::obtenerFuncionesPorPeliculaRecursivo(NodoAVL* nodo, string codPeli, QStringList& lista) {
+    if (nodo != nullptr) {
+        obtenerFuncionesPorPeliculaRecursivo(nodo->izquierdo, codPeli, lista);
+        if (nodo->funcion.pelicula == codPeli) {
+            QString item = QString::fromStdString(nodo->funcion.codigo_funcion) + " - Sala " + 
+                           QString::fromStdString(nodo->funcion.sala) + " - " + 
+                           QString::fromStdString(nodo->funcion.horario);
+            lista.append(item);
+        }
+        obtenerFuncionesPorPeliculaRecursivo(nodo->derecho, codPeli, lista);
+    }
+}
+
+// ================= BÚSQUEDA DE TODAS LAS FUNCIONES =================
+void ArbolAVL::obtenerTodasLasFunciones(QStringList& lista) {
+    obtenerTodasLasFuncionesRecursivo(raiz, lista);
+}
+
+void ArbolAVL::obtenerTodasLasFuncionesRecursivo(NodoAVL* nodo, QStringList& lista) {
+    if (nodo != nullptr) {
+        obtenerTodasLasFuncionesRecursivo(nodo->izquierdo, lista);
+        
+        QString info = QString::fromStdString(nodo->funcion.codigo_funcion + " - Película: " + nodo->funcion.pelicula + " - " + nodo->funcion.horario + " - Sala " + nodo->funcion.sala);
+        lista.append(info);
+        
+        obtenerTodasLasFuncionesRecursivo(nodo->derecho, lista);
+    }
+}

@@ -101,6 +101,69 @@ bool GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL
     return false;
 }
 
+// Helpers locales para recursividad
+static void extraerFuncionesPelicula(NodoAVL* nodo, string codPeli, QJsonArray& arregloFunciones) {
+    if (nodo != nullptr) {
+        extraerFuncionesPelicula(nodo->izquierdo, codPeli, arregloFunciones);
+        if (nodo->funcion.pelicula == codPeli) {
+            QJsonObject objF;
+            objF["codigo_funcion"] = QString::fromStdString(nodo->funcion.codigo_funcion);
+            objF["horario"] = QString::fromStdString(nodo->funcion.horario);
+            objF["sala"] = QString::fromStdString(nodo->funcion.sala);
+            objF["filas"] = nodo->funcion.filas;
+            objF["columnas"] = nodo->funcion.columnas;
+            arregloFunciones.append(objF);
+        }
+        extraerFuncionesPelicula(nodo->derecho, codPeli, arregloFunciones);
+    }
+}
+
+static void extraerPeliculasYFunciones(NodoBST* nodo, ArbolAVL* avl, QJsonArray& arregloPelis) {
+    if (nodo != nullptr) {
+        extraerPeliculasYFunciones(nodo->izquierdo, avl, arregloPelis);
+        
+        QJsonObject objP;
+        objP["codigo"] = QString::fromStdString(nodo->pelicula.codigo);
+        objP["titulo"] = QString::fromStdString(nodo->pelicula.titulo);
+        objP["genero"] = QString::fromStdString(nodo->pelicula.genero);
+        objP["duracion"] = nodo->pelicula.duracion;
+        objP["clasificacion"] = QString::fromStdString(nodo->pelicula.clasificacion);
+        objP["idioma"] = QString::fromStdString(nodo->pelicula.idioma);
+        objP["fecha_estreno"] = QString::fromStdString(nodo->pelicula.fecha_estreno);
+        objP["fecha_fin"] = QString::fromStdString(nodo->pelicula.fecha_fin);
+        
+        QJsonArray arregloF;
+        if(avl != nullptr && avl->raiz != nullptr) {
+            extraerFuncionesPelicula(avl->raiz, nodo->pelicula.codigo, arregloF);
+        }
+        objP["funciones"] = arregloF;
+        
+        arregloPelis.append(objP);
+        
+        extraerPeliculasYFunciones(nodo->derecho, avl, arregloPelis);
+    }
+}
+
+void GestorJSON::persistirPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl) {
+    if (bst == nullptr) return;
+
+    QJsonObject root;
+    QJsonArray arregloPeliculas;
+
+    if (bst->raiz != nullptr) {
+        extraerPeliculasYFunciones(bst->raiz, avl, arregloPeliculas);
+    }
+
+    root["peliculas"] = arregloPeliculas;
+
+    QJsonDocument doc(root);
+    QFile archivo(ruta);
+    if (archivo.open(QIODevice::WriteOnly)) {
+        archivo.write(doc.toJson());
+        archivo.close();
+    }
+}
+
 // ==========================================================
 // 2. CARGA MASIVA DE CLIENTES Y RESERVAS
 // ==========================================================

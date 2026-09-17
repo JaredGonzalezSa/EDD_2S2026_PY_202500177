@@ -5,6 +5,7 @@
 #include <iostream>
 
 using namespace std;
+#include <QStringList>
 
 class ArbolAVL {
 private:
@@ -21,6 +22,8 @@ private:
     NodoAVL* eliminarRecursivo(NodoAVL* nodo, string codigo_funcion);
     NodoAVL* encontrarMinimo(NodoAVL* nodo);
 
+    void obtenerFuncionesPorPeliculaRecursivo(NodoAVL* nodo, string codPeli, QStringList& lista);
+
 public:
     NodoAVL* raiz;
     ArbolAVL();
@@ -28,6 +31,11 @@ public:
     void insertar(Funcion f);
     void eliminar(string codigo_funcion);
     NodoAVL* buscar(string codigo_funcion);
+    
+    void obtenerFuncionesPorPelicula(string codPeli, QStringList& lista);
+    
+    void obtenerTodasLasFunciones(QStringList& lista);
+    void obtenerTodasLasFuncionesRecursivo(NodoAVL* nodo, QStringList& lista);
 };
 
 #endif // ARBOLAVL_H

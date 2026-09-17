@@ -29,7 +29,7 @@ PanelAdmin::PanelAdmin(QWidget *parent) :
 
     // ---> Inicializamos Memoria Fase 2 <---
     arbolFunciones = new ArbolAVL();
-    arbolClientes = new ArbolB();
+    arbolClientes = new ArbolB(); 
     tablaReservas = new TablaHash();
 
 
@@ -360,15 +360,37 @@ void PanelAdmin::dibujarMatriz() {
 // MÓDULO DE PELÍCULAS
 void PanelAdmin::on_btnAgregarPelicula_clicked() {
     QString cod = QInputDialog::getText(this, "Agregar", "Código (Ej: P005):");
-    if(cod.isEmpty()) return; // Si el usuario cancela, detenemos todo
+    if(cod.trimmed().isEmpty()) return; // Si el usuario cancela o deja vacío
+
+    // VALIDACIÓN: Código único
+    if (arbolCartelera->buscar(cod.toStdString()) != nullptr) {
+        QMessageBox::warning(this, "Error", "El código de película ya existe.");
+        return;
+    }
 
     QString tit = QInputDialog::getText(this, "Agregar", "Título:");
+    if(tit.trimmed().isEmpty()) return;
+
     QString gen = QInputDialog::getText(this, "Agregar", "Género:");
     int dur = QInputDialog::getInt(this, "Agregar", "Duración (minutos):", 120, 1, 500);
+    if(dur <= 0) return;
+
     QString clas = QInputDialog::getText(this, "Agregar", "Clasificación (Ej: B15):");
     QString idio = QInputDialog::getText(this, "Agregar", "Idioma:");
+    
     QString est = QInputDialog::getText(this, "Agregar", "Fecha Estreno (AAAA-MM-DD):");
+    QDate dEst = QDate::fromString(est, "yyyy-MM-dd");
+    if(!dEst.isValid()) {
+        QMessageBox::warning(this, "Error", "La fecha de estreno no tiene un formato válido (AAAA-MM-DD).");
+        return;
+    }
+
     QString fin = QInputDialog::getText(this, "Agregar", "Fecha Fin (AAAA-MM-DD):");
+    QDate dFin = QDate::fromString(fin, "yyyy-MM-dd");
+    if(!dFin.isValid() || dFin < dEst) {
+        QMessageBox::warning(this, "Error", "La fecha de fin es inválida o es menor a la fecha de estreno.");
+        return;
+    }
 
     // Instanciamos con todos los datos y lo metemos al BST
     Pelicula p(cod.toStdString(), tit.toStdString(), gen.toStdString(), dur,
@@ -376,7 +398,12 @@ void PanelAdmin::on_btnAgregarPelicula_clicked() {
 
     arbolCartelera->insertar(p);
     actualizarTabla();
-    QMessageBox::information(this, "Éxito", "Película agregada al árbol BST.");
+    
+    // PERSISTENCIA
+    QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
+    GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones);
+
+    QMessageBox::information(this, "Éxito", "Película agregada y guardada en peliculas.json.");
 }
 
 void PanelAdmin::on_btnEliminarPelicula_clicked() {
@@ -397,9 +424,31 @@ void PanelAdmin::on_btnEliminarPelicula_clicked() {
                                                              QMessageBox::Yes | QMessageBox::No);
 
     if(resp == QMessageBox::Yes) {
-        arbolCartelera->eliminar(cod.toStdString()); // Llamamos a la lógica del BST
-        actualizarTabla(); // Refrescamos la UI
-        QMessageBox::information(this, "Éxito", "Película eliminada correctamente.");
+        // 1. Obtener y eliminar todas las funciones asociadas a la película
+        QStringList funcionesAEliminar;
+        arbolFunciones->obtenerFuncionesPorPelicula(cod.toStdString(), funcionesAEliminar);
+        
+        for (const QString& fStr : funcionesAEliminar) {
+            QString codFuncion = fStr.split(" - ").first();
+            NodoAVL* nodoF = arbolFunciones->buscar(codFuncion.toStdString());
+            if (nodoF != nullptr) {
+                // Eliminar el archivo JSON de la matriz
+                QString rutaMatriz = QCoreApplication::applicationDirPath() + "/" + QString::fromStdString(nodoF->funcion.archivo_asientos);
+                QFile::remove(rutaMatriz); 
+                // Eliminar del Árbol AVL
+                arbolFunciones->eliminar(codFuncion.toStdString()); 
+            }
+        }
+
+        // 2. Eliminar la película del Árbol BST
+        arbolCartelera->eliminar(cod.toStdString()); 
+        actualizarTabla(); 
+        
+        // PERSISTENCIA
+        QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
+        GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones);
+        
+        QMessageBox::information(this, "Éxito", "Película eliminada correctamente.\nSe eliminaron " + QString::number(funcionesAEliminar.size()) + " funciones asociadas.");
     }
 }
 void PanelAdmin::on_btnCerrarSesion_clicked() {
@@ -1073,8 +1122,12 @@ void PanelAdmin::on_btnAgregarFuncion_clicked() {
     MatrizDispersa matrizVacia;
     matrizVacia.crearFuncion(filas, columnas);
     GestorJSON::persistirMatrizFuncion(nuevaFunc, &matrizVacia);
+    
+    // PERSISTENCIA
+    QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
+    GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones);
 
-    QMessageBox::information(this, "Éxito", "Función agregada correctamente.");
+    QMessageBox::information(this, "Éxito", "Función agregada y guardada en peliculas.json.");
 }
 
 void PanelAdmin::on_btnEditarFuncion_clicked() {
@@ -1093,6 +1146,10 @@ void PanelAdmin::on_btnEditarFuncion_clicked() {
 
     if (!nuevoHorario.isEmpty()) nodo->funcion.horario = nuevoHorario.toStdString();
     if (!nuevaSala.isEmpty()) nodo->funcion.sala = nuevaSala.toStdString();
+
+    // PERSISTENCIA
+    QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
+    GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones);
 
     QMessageBox::information(this, "Éxito", "Función modificada correctamente.");
 }
@@ -1121,6 +1178,10 @@ void PanelAdmin::on_btnEliminarFuncion_clicked() {
 
         // 2. Eliminar del Árbol AVL (Activando tu nuevo algoritmo de auto-balanceo)
         arbolFunciones->eliminar(cod.toStdString());
+        
+        // PERSISTENCIA
+        QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
+        GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones);
 
         QMessageBox::information(this, "Éxito", "Función y archivo eliminados.");
     }
@@ -1129,23 +1190,77 @@ void PanelAdmin::on_btnEliminarFuncion_clicked() {
 // MÓDULO DE MATRIZ POR FUNCIÓN (ADMINISTRADOR)
 // ==========================================================
 void PanelAdmin::on_btnCargarMatrizFuncion_clicked() {
-    QString cod = QInputDialog::getText(this, "Cargar Sala", "Ingrese el Código de la Función (Ej: F001):");
-    if (cod.isEmpty()) return;
-
-    NodoAVL* nodo = arbolFunciones->buscar(cod.toStdString());
-    if (nodo == nullptr) {
-        QMessageBox::warning(this, "No Encontrado", "La función " + cod + " no existe.");
+    QStringList funcionesDisp;
+    arbolFunciones->obtenerTodasLasFunciones(funcionesDisp);
+    
+    if (funcionesDisp.isEmpty()) {
+        QMessageBox::information(this, "Cargar Sala", "No hay funciones registradas en el sistema.");
         return;
     }
+    
+    bool ok;
+    QString seleccion = QInputDialog::getItem(this, "Seleccionar Función Global", 
+                                              "Seleccione una función para cargar su mapa de asientos:", 
+                                              funcionesDisp, 0, false, &ok);
+    if (ok && !seleccion.isEmpty()) {
+        QString codFuncion = seleccion.split(" - ").first();
+        NodoAVL* nodoF = arbolFunciones->buscar(codFuncion.toStdString());
+        if (nodoF != nullptr) {
+            funcionActivaEnPantalla = nodoF->funcion;
+            GestorJSON::cargarMatrizFuncion(funcionActivaEnPantalla, salaCine);
+            dibujarMatriz();
+            QMessageBox::information(this, "Matriz Cargada", "Se ha cargado la sala para la función seleccionada.");
+        }
+    }
+}
 
-    // Guardamos la función en la variable global de la clase
-    funcionActivaEnPantalla = nodo->funcion;
+void PanelAdmin::on_tablaCartelera_cellClicked(int row, int column) {
+    Q_UNUSED(column);
+    QString codPelicula = ui->tablaCartelera->item(row, 0)->text();
+    QString tituloPelicula = ui->tablaCartelera->item(row, 1)->text();
+    
+    QStringList funcionesDisp;
+    arbolFunciones->obtenerFuncionesPorPelicula(codPelicula.toStdString(), funcionesDisp);
+    
+    if (funcionesDisp.isEmpty()) {
+        QMessageBox::information(this, "Funciones", "No hay funciones registradas para esta película.");
+        return;
+    }
+    
+    bool ok;
+    QString seleccion = QInputDialog::getItem(this, "Seleccionar Función", 
+                                              "Funciones para: " + tituloPelicula + "\nSeleccione una para cargar su mapa de asientos:", 
+                                              funcionesDisp, 0, false, &ok);
+    if (ok && !seleccion.isEmpty()) {
+        QString codFuncion = seleccion.split(" - ").first();
+        NodoAVL* nodoF = arbolFunciones->buscar(codFuncion.toStdString());
+        if (nodoF != nullptr) {
+            funcionActivaEnPantalla = nodoF->funcion;
+            GestorJSON::cargarMatrizFuncion(funcionActivaEnPantalla, salaCine);
+            dibujarMatriz();
+            QMessageBox::information(this, "Matriz Cargada", "Se ha cargado la sala para la función seleccionada.");
+        }
+    }
+}
 
-    // Usamos nuestro Gestor JSON para reconstruir la matriz de esta función específica
-    GestorJSON::cargarMatrizFuncion(funcionActivaEnPantalla, salaCine);
+void PanelAdmin::on_btnBuscarPelicula_clicked() {
+    QString nombre = QInputDialog::getText(this, "Buscar Película", "Ingrese el título exacto o parte del título:");
+    if(nombre.trimmed().isEmpty()) return;
 
-    dibujarMatriz(); // Función visual que ya tenías de la Fase 1
-    QMessageBox::information(this, "Sala Cargada", "Se ha cargado el mapa de asientos de la función " + cod);
+    NodoBST* resultado = arbolCartelera->buscarPorNombre(nombre.toStdString());
+    if (resultado != nullptr) {
+        QString info = "Película Encontrada:\n\n";
+        info += "Código: " + QString::fromStdString(resultado->pelicula.codigo) + "\n";
+        info += "Título: " + QString::fromStdString(resultado->pelicula.titulo) + "\n";
+        info += "Género: " + QString::fromStdString(resultado->pelicula.genero) + "\n";
+        info += "Duración: " + QString::number(resultado->pelicula.duracion) + " min\n";
+        info += "Estreno: " + QString::fromStdString(resultado->pelicula.fecha_estreno) + "\n";
+        info += "Fin: " + QString::fromStdString(resultado->pelicula.fecha_fin);
+        
+        QMessageBox::information(this, "Búsqueda Exitosa", info);
+    } else {
+        QMessageBox::warning(this, "No encontrada", "No se encontró ninguna película que coincida con '" + nombre + "'.");
+    }
 }
 
 // Reemplaza tu viejo on_btnLiberarAsiento_clicked por este:

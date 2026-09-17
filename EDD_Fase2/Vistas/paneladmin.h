@@ -78,6 +78,10 @@ private slots:
     void on_btnEliminarFuncion_clicked(); // Sustituirá al viejo que solo vaciaba la matriz
 
     void on_btnCargarMatrizFuncion_clicked(); // <-- NUEVO
+    
+    // Mejoras de UX Admin
+    void on_tablaCartelera_cellClicked(int row, int column);
+    void on_btnBuscarPelicula_clicked();
 
 private:
     Ui::PanelAdmin *ui;

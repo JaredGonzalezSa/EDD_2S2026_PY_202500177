@@ -38,6 +38,10 @@ private slots:
     void on_btnReservarAsiento_clicked();
     void on_btnCancelarReserva_clicked();
     void on_btnCerrarSesion_clicked();
+    
+    // UI Mejorada
+    void on_tablaCarteleraCliente_cellClicked(int row, int column);
+    void on_txtBuscarPelicula_textChanged(const QString &arg1);
 
     // Restaurados Fase 1
     void on_listaPromosCliente_itemClicked(QListWidgetItem *item);

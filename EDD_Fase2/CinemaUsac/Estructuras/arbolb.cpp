@@ -4,10 +4,22 @@
 
 ArbolB::ArbolB() {
     raiz = nullptr;
+    maxIdGenerado = 0; // Inicializamos
 }
 
 // =================== INSERCIÓN Y SPLIT ===================
 void ArbolB::insertar(Cliente k) {
+    // NUEVO: Extraemos el numérico para evitar fallas futuras
+    try {
+        // Solo consideramos IDs cortos generados por el sistema, ignoramos los DPIs gigantes
+        if (k.id.length() <= 8) { 
+            long long num = stoll(k.id);
+            if (num > 0 && num > maxIdGenerado) {
+                maxIdGenerado = num;
+            }
+        }
+    } catch (...) {}
+
     // Si el árbol está vacío
     if (raiz == nullptr) {
         raiz = new NodoB(true);
@@ -142,23 +154,10 @@ Cliente* ArbolB::buscarPorCorreoRecursivo(NodoB* nodo, string correo) {
 }
 // =================== AUTO GENERACIÓN DE ID ===================
 string ArbolB::obtenerSiguienteID() {
-    if (raiz == nullptr) return "0001"; // Si está vacío, iniciamos en 1
-
-    NodoB* actual = raiz;
-    // Viajamos siempre al hijo más a la derecha
-    while (!actual->hoja) {
-        actual = actual->hijos[actual->n];
-    }
-
-    // La clave máxima está en la última posición del nodo hoja
-    string maxIdStr = actual->claves[actual->n - 1].id;
-
-    // Convertimos a int, sumamos 1, y volvemos a formatear con ceros a la izquierda
-    int maxId = stoi(maxIdStr);
-    maxId++;
-
+    maxIdGenerado++; // Aumentamos nuestro contador global, libre de fallos
+    
     stringstream ss;
-    ss << setw(4) << setfill('0') << maxId;
+    ss << setw(4) << setfill('0') << maxIdGenerado;
     return ss.str();
 }
 

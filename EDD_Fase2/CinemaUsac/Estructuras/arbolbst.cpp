@@ -144,3 +144,27 @@ NodoBST* ArbolBST::buscarRecursivo(NodoBST* nodo, string codigo) {
     else
         return buscarRecursivo(nodo->derecho, codigo);
 }
+
+// ================= BÚSQUEDA POR NOMBRE =================
+#include <QString>
+
+NodoBST* ArbolBST::buscarPorNombre(string nombre) {
+    return buscarPorNombreRecursivo(raiz, nombre);
+}
+
+NodoBST* ArbolBST::buscarPorNombreRecursivo(NodoBST* nodo, string nombre) {
+    if (nodo == nullptr) return nullptr;
+
+    QString tituloAct = QString::fromStdString(nodo->pelicula.titulo);
+    QString busqueda = QString::fromStdString(nombre);
+
+    if (tituloAct.contains(busqueda, Qt::CaseInsensitive)) {
+        return nodo; // Lo encontró
+    }
+
+    // Como el BST está ordenado por ID, para buscar por nombre debemos recorrer TODO el árbol
+    NodoBST* izq = buscarPorNombreRecursivo(nodo->izquierdo, nombre);
+    if (izq != nullptr) return izq;
+
+    return buscarPorNombreRecursivo(nodo->derecho, nombre);
+}

@@ -21,6 +21,7 @@ class GestorJSON {
 public:
     // Cargas Masivas
     static bool cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl);
+    static void persistirPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl);
     static bool cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
     static void persistirClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
 

@@ -28,6 +28,9 @@ public:
     void eliminar(string codigo); // NUEVO
     NodoBST* buscar(string codigo);
     NodoBST* buscarRecursivo(NodoBST* nodo, string codigo);
+    
+    NodoBST* buscarPorNombre(string nombre);
+    NodoBST* buscarPorNombreRecursivo(NodoBST* nodo, string nombre);
 };
 
 #endif // ARBOLBST_H

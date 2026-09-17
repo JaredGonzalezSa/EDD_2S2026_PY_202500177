@@ -130,38 +130,92 @@ void PanelCliente::dibujarMatrizCliente() {
     }
 }
 
-NodoBST* PanelCliente::buscarPeliculaRecursivo(NodoBST* nodo, string codigo) {
-    if (nodo == nullptr || nodo->pelicula.codigo == codigo) return nodo;
-    if (codigo < nodo->pelicula.codigo) return buscarPeliculaRecursivo(nodo->izquierdo, codigo);
-    else return buscarPeliculaRecursivo(nodo->derecho, codigo);
-}
-
 void PanelCliente::on_btnBuscarPelicula_clicked() {
     QString codBuscado = ui->txtBuscarPelicula->text();
-    if(codBuscado.isEmpty()) return;
-    NodoBST* resultado = buscarPeliculaRecursivo(arbolCartelera->raiz, codBuscado.toStdString());
+    if(codBuscado.trimmed().isEmpty()) return;
+    
+    // Ahora busca por nombre (parcial o completo) en lugar de código
+    NodoBST* resultado = arbolCartelera->buscarPorNombre(codBuscado.toStdString());
     if (resultado != nullptr) {
-        QString info = "Código: " + QString::fromStdString(resultado->pelicula.codigo) + "\nTítulo: " + QString::fromStdString(resultado->pelicula.titulo);
-        QMessageBox::information(this, "Detalles de la Película", info);
+        QString info = "Película Encontrada:\n\n";
+        info += "Código: " + QString::fromStdString(resultado->pelicula.codigo) + "\n";
+        info += "Título: " + QString::fromStdString(resultado->pelicula.titulo) + "\n";
+        info += "Género: " + QString::fromStdString(resultado->pelicula.genero) + "\n";
+        info += "Duración: " + QString::number(resultado->pelicula.duracion) + " min\n";
+        info += "Clasificación: " + QString::fromStdString(resultado->pelicula.clasificacion) + "\n";
+        info += "Idioma: " + QString::fromStdString(resultado->pelicula.idioma) + "\n";
+        info += "Estreno: " + QString::fromStdString(resultado->pelicula.fecha_estreno) + "\n";
+        info += "Fin: " + QString::fromStdString(resultado->pelicula.fecha_fin) + "\n\n";
+        
+        // Agregar Funciones Disponibles
+        QStringList funcionesDisp;
+        arbolFunciones->obtenerFuncionesPorPelicula(resultado->pelicula.codigo, funcionesDisp);
+        info += "--- FUNCIONES ACTIVAS ---\n";
+        if (funcionesDisp.isEmpty()) {
+            info += "No hay funciones programadas para esta película.";
+        } else {
+            for (const QString& funcStr : funcionesDisp) {
+                info += "• " + funcStr + "\n";
+            }
+        }
+        
+        QMessageBox::information(this, "Búsqueda Exitosa", info);
     } else {
-        QMessageBox::warning(this, "No Encontrada", "No existe la película.");
+        QMessageBox::warning(this, "No Encontrado", "No se encontró ninguna película que coincida con '" + codBuscado + "'.");
     }
 }
 
-// === RESERVAS Y HASH (FASE 2) ===
-void PanelCliente::on_btnReservarAsiento_clicked() {
-    QString codFuncion = QInputDialog::getText(this, "Seleccionar Función", "Ingrese el Código de la Función (Ej: F001):");
-    if(codFuncion.isEmpty()) return;
+// NUEVO: Slot dinámico para filtrar la tabla conforme escribe el usuario
+void PanelCliente::on_txtBuscarPelicula_textChanged(const QString &arg1) {
+    QString busqueda = arg1.trimmed().toLower();
+    
+    for (int i = 0; i < ui->tablaCarteleraCliente->rowCount(); ++i) {
+        QTableWidgetItem *itemTitulo = ui->tablaCarteleraCliente->item(i, 1); // Columna 1 es el Título
+        if (itemTitulo) {
+            QString titulo = itemTitulo->text().toLower();
+            if (titulo.contains(busqueda)) {
+                ui->tablaCarteleraCliente->setRowHidden(i, false);
+            } else {
+                ui->tablaCarteleraCliente->setRowHidden(i, true);
+            }
+        }
+    }
+}
 
-    NodoAVL* nodoF = arbolFunciones->buscar(codFuncion.toStdString());
-    if (nodoF == nullptr) {
-        QMessageBox::warning(this, "Error", "La función no existe.");
+void PanelCliente::on_tablaCarteleraCliente_cellClicked(int row, int column) {
+    Q_UNUSED(column);
+    QString codPelicula = ui->tablaCarteleraCliente->item(row, 0)->text();
+    QString tituloPelicula = ui->tablaCarteleraCliente->item(row, 1)->text();
+    
+    QStringList funcionesDisp;
+    arbolFunciones->obtenerFuncionesPorPelicula(codPelicula.toStdString(), funcionesDisp);
+    
+    if (funcionesDisp.isEmpty()) {
+        QMessageBox::information(this, "Funciones", "No hay funciones disponibles para esta película.");
         return;
     }
+    
+    bool ok;
+    QString seleccion = QInputDialog::getItem(this, "Seleccionar Función", 
+                                              "Funciones para: " + tituloPelicula, 
+                                              funcionesDisp, 0, false, &ok);
+    if (ok && !seleccion.isEmpty()) {
+        QString codFuncion = seleccion.split(" - ").first();
+        NodoAVL* nodoF = arbolFunciones->buscar(codFuncion.toStdString());
+        if (nodoF != nullptr) {
+            funcionActiva = nodoF->funcion;
+            GestorJSON::cargarMatrizFuncion(funcionActiva, salaCine);
+            dibujarMatrizCliente();
+            QMessageBox::information(this, "Matriz Cargada", "Se ha cargado la sala para la función seleccionada.\nAhora puede hacer clic en 'Reservar Asiento' para elegir su lugar.");
+        }
+    }
+}
 
-    funcionActiva = nodoF->funcion;
-    GestorJSON::cargarMatrizFuncion(funcionActiva, salaCine);
-    dibujarMatrizCliente();
+void PanelCliente::on_btnReservarAsiento_clicked() {
+    if (funcionActiva.codigo_funcion.empty()) {
+        QMessageBox::warning(this, "Error", "Debe seleccionar una función primero haciendo clic en una película de la cartelera.");
+        return;
+    }
 
     QMessageBox::StandardButton resp = QMessageBox::question(this, "Mapa Cargado", "¿Desea reservar un asiento libre (Verde)?", QMessageBox::Yes | QMessageBox::No);
     if (resp == QMessageBox::No) return;
@@ -204,8 +258,31 @@ void PanelCliente::on_btnReservarAsiento_clicked() {
 }
 
 void PanelCliente::on_btnCancelarReserva_clicked() {
-    QString codReserva = QInputDialog::getText(this, "Cancelar Reserva", "Ingrese su Código de Reserva (Ej: R_...):");
-    if(codReserva.isEmpty()) return;
+    Cliente* cliente = arbolClientes->buscar(idClienteLogueado.toStdString());
+    if (cliente == nullptr || cliente->cantidad_reservas == 0) {
+        QMessageBox::information(this, "Cancelar", "No tienes reservas registradas.");
+        return;
+    }
+
+    QStringList reservasDisp;
+    for (int i = 0; i < cliente->cantidad_reservas; i++) {
+        string cod_reserva = cliente->codigos_reservas[i];
+        Reserva* r = tablaReservas->buscar(cod_reserva);
+        if (r != nullptr) {
+            reservasDisp.append(QString::fromStdString(r->codigo_reserva) + " (F: " + QString::fromStdString(r->codigo_funcion) + " - Asiento: [" + QString::number(r->fila) + "][" + QString::number(r->columna) + "])");
+        }
+    }
+    
+    if (reservasDisp.isEmpty()) {
+        QMessageBox::information(this, "Cancelar", "Tus reservas ya no son válidas o no se encontraron.");
+        return;
+    }
+
+    bool ok;
+    QString seleccion = QInputDialog::getItem(this, "Cancelar Reserva", "Seleccione la reserva a cancelar:", reservasDisp, 0, false, &ok);
+    if (!ok || seleccion.isEmpty()) return;
+
+    QString codReserva = seleccion.split(" ").first(); // Obtiene el cod_reserva (ej: R_2026...)
 
     Reserva* res = tablaReservas->buscar(codReserva.toStdString());
     if (res == nullptr) {
@@ -213,25 +290,18 @@ void PanelCliente::on_btnCancelarReserva_clicked() {
         return;
     }
 
-    Cliente* cliente = arbolClientes->buscar(idClienteLogueado.toStdString());
-    bool esSuya = false;
-    for (int i = 0; i < cliente->cantidad_reservas; i++) {
-        if (cliente->codigos_reservas[i] == codReserva.toStdString()) {
-            esSuya = true;
-            break;
-        }
-    }
-    if (!esSuya) {
-        QMessageBox::critical(this, "Denegado", "Esta reserva no le pertenece.");
-        return;
-    }
-
     NodoAVL* nodoF = arbolFunciones->buscar(res->codigo_funcion);
     if (nodoF != nullptr) {
-        funcionActiva = nodoF->funcion;
-        GestorJSON::cargarMatrizFuncion(funcionActiva, salaCine);
+        Funcion funcionCancelar = nodoF->funcion;
+        GestorJSON::cargarMatrizFuncion(funcionCancelar, salaCine);
         salaCine->cancelar(res->fila, res->columna);
-        GestorJSON::persistirMatrizFuncion(funcionActiva, salaCine);
+        GestorJSON::persistirMatrizFuncion(funcionCancelar, salaCine);
+        // Volvemos a cargar la función activa si es que la teníamos
+        if(!funcionActiva.codigo_funcion.empty()) {
+            GestorJSON::cargarMatrizFuncion(funcionActiva, salaCine);
+        } else {
+            salaCine->eliminarFuncion();
+        }
     }
     tablaReservas->eliminar(codReserva.toStdString());
     
@@ -302,21 +372,28 @@ void PanelCliente::on_listaPromosCliente_itemClicked(QListWidgetItem *item) {
 }
 
 void PanelCliente::on_btnCrearSolicitud_clicked() {
-    QString nombre = QInputDialog::getText(this, "Nueva Solicitud", "Su Nombre:");
-    if(nombre.isEmpty()) return;
-    QString telefono = QInputDialog::getText(this, "Nueva Solicitud", "Teléfono:");
+    Cliente* cliente = arbolClientes->buscar(idClienteLogueado.toStdString());
+    if (cliente == nullptr) return;
+
     QStringList tipos = {"Cumpleaños", "Aniversario", "Queja", "Sugerencia"};
     QString tipo = QInputDialog::getItem(this, "Nueva Solicitud", "Tipo:", tipos, 0, false);
+    if(tipo.isEmpty()) return; // Si cancela
+
     QString descripcion = QInputDialog::getText(this, "Nueva Solicitud", "Descripción:");
+    if(descripcion.trimmed().isEmpty()) return; // Si deja vacio
+
     QString fecha = QDate::currentDate().toString("yyyy-MM-dd");
 
-    listaSolicitudes->registrarSolicitud(nombre.toStdString(), telefono.toStdString(), tipo.toStdString(), descripcion.toStdString(), fecha.toStdString());
-    QMessageBox::information(this, "Enviado", "Solicitud registrada.");
+    // Extraemos nombre y telefono directamente del cliente logueado
+    listaSolicitudes->registrarSolicitud(cliente->nombre, cliente->telefono, tipo.toStdString(), descripcion.toStdString(), fecha.toStdString());
+    QMessageBox::information(this, "Enviado", "Su solicitud ha sido registrada correctamente con su número de teléfono: " + QString::fromStdString(cliente->telefono));
 }
 
 void PanelCliente::on_btnConsultarSolicitud_clicked() {
-    QString telefono = QInputDialog::getText(this, "Consultar", "Ingrese su teléfono:");
-    if(telefono.isEmpty()) return;
+    Cliente* cliente = arbolClientes->buscar(idClienteLogueado.toStdString());
+    if (cliente == nullptr) return;
+    
+    QString telefono = QString::fromStdString(cliente->telefono);
 
     if (listaSolicitudes == nullptr || listaSolicitudes->primero == nullptr) {
         QMessageBox::warning(this, "Aviso", "No hay solicitudes.");
@@ -328,7 +405,12 @@ void PanelCliente::on_btnConsultarSolicitud_clicked() {
     QString resultados = "--- Sus Solicitudes ---\n\n";
     do {
         if (aux->solicitud.telefono == telefono.toStdString()) {
-            resultados += "No: " + QString::number(aux->solicitud.id) + " | ESTADO: " + QString::fromStdString(aux->solicitud.estado) + "\n";
+            resultados += "No: " + QString::number(aux->solicitud.id) + "\n";
+            resultados += "Tipo: " + QString::fromStdString(aux->solicitud.tipo) + "\n";
+            resultados += "Descripción: " + QString::fromStdString(aux->solicitud.descripcion) + "\n";
+            resultados += "Fecha: " + QString::fromStdString(aux->solicitud.fecha) + "\n";
+            resultados += "ESTADO: " + QString::fromStdString(aux->solicitud.estado) + "\n";
+            resultados += "----------------------------\n";
             encontrada = true;
         }
         aux = aux->siguiente;

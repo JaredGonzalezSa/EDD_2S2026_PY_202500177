@@ -6,7 +6,7 @@
 
 PanelLogin::PanelLogin(QWidget *parent) : QWidget(parent), ui(new Ui::PanelLogin) {
     ui->setupUi(this);
-    arbolClientes = nullptr;
+    arbolClientes = nullptr; 
 }
 
 PanelLogin::~PanelLogin() {

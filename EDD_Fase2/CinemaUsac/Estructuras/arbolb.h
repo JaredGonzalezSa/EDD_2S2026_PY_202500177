@@ -17,6 +17,7 @@ private:
 
 public:
     NodoB* raiz;
+    long long maxIdGenerado; // NUEVO: Para llevar control preciso del ID
     ArbolB();
 
     void insertar(Cliente k);

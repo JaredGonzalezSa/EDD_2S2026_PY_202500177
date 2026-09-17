@@ -16,8 +16,8 @@
   <widget class="QLabel" name="label">
    <property name="geometry">
     <rect>
-     <x>10</x>
-     <y>240</y>
+     <x>20</x>
+     <y>250</y>
      <width>151</width>
      <height>20</height>
     </rect>
@@ -53,9 +53,9 @@
    <property name="geometry">
     <rect>
      <x>10</x>
-     <y>260</y>
-     <width>551</width>
-     <height>301</height>
+     <y>270</y>
+     <width>751</width>
+     <height>431</height>
     </rect>
    </property>
   </widget>
@@ -64,7 +64,7 @@
     <rect>
      <x>10</x>
      <y>80</y>
-     <width>551</width>
+     <width>1001</width>
      <height>141</height>
     </rect>
    </property>
@@ -117,7 +117,7 @@
     <rect>
      <x>10</x>
      <y>40</y>
-     <width>411</width>
+     <width>861</width>
      <height>41</height>
     </rect>
    </property>
@@ -125,7 +125,7 @@
   <widget class="QPushButton" name="btnBuscarPelicula">
    <property name="geometry">
     <rect>
-     <x>420</x>
+     <x>870</x>
      <y>40</y>
      <width>141</width>
      <height>41</height>
@@ -138,8 +138,8 @@
   <widget class="QPushButton" name="btnReservarAsiento">
    <property name="geometry">
     <rect>
-     <x>240</x>
-     <y>230</y>
+     <x>470</x>
+     <y>240</y>
      <width>141</width>
      <height>31</height>
     </rect>
@@ -151,8 +151,8 @@
   <widget class="QPushButton" name="btnCancelarReserva">
    <property name="geometry">
     <rect>
-     <x>410</x>
-     <y>230</y>
+     <x>610</x>
+     <y>240</y>
      <width>151</width>
      <height>31</height>
     </rect>
@@ -177,8 +177,8 @@
   <widget class="QListWidget" name="listaPromosCliente">
    <property name="geometry">
     <rect>
-     <x>580</x>
-     <y>40</y>
+     <x>780</x>
+     <y>310</y>
      <width>251</width>
      <height>101</height>
     </rect>
@@ -187,8 +187,8 @@
   <widget class="QListWidget" name="listaBeneficiosCliente">
    <property name="geometry">
     <rect>
-     <x>850</x>
-     <y>40</y>
+     <x>780</x>
+     <y>430</y>
      <width>251</width>
      <height>101</height>
     </rect>
@@ -198,7 +198,7 @@
    <property name="geometry">
     <rect>
      <x>1030</x>
-     <y>220</y>
+     <y>70</y>
      <width>171</width>
      <height>51</height>
     </rect>
@@ -211,7 +211,7 @@
    <property name="geometry">
     <rect>
      <x>1030</x>
-     <y>280</y>
+     <y>130</y>
      <width>171</width>
      <height>51</height>
     </rect>
@@ -223,8 +223,8 @@
   <widget class="QLabel" name="label_3">
    <property name="geometry">
     <rect>
-     <x>580</x>
-     <y>20</y>
+     <x>780</x>
+     <y>290</y>
      <width>91</width>
      <height>20</height>
     </rect>
@@ -241,8 +241,8 @@
   <widget class="QLabel" name="label_4">
    <property name="geometry">
     <rect>
-     <x>850</x>
-     <y>20</y>
+     <x>780</x>
+     <y>410</y>
      <width>71</width>
      <height>20</height>
     </rect>
@@ -259,8 +259,8 @@
   <widget class="QPushButton" name="btnVerHistorial">
    <property name="geometry">
     <rect>
-     <x>1090</x>
-     <y>160</y>
+     <x>780</x>
+     <y>550</y>
      <width>111</width>
      <height>51</height>
     </rect>
@@ -273,7 +273,7 @@
    <property name="geometry">
     <rect>
      <x>1090</x>
-     <y>340</y>
+     <y>600</y>
      <width>111</width>
      <height>51</height>
     </rect>
