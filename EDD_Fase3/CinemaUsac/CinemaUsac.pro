@@ -35,7 +35,9 @@ SOURCES += \
     Estructuras/nodobst.cpp \
     Estructuras/arbolbst.cpp \
     Estructuras/nodosolicitud.cpp \
-    Estructuras/listasolicitudes.cpp
+    Estructuras/listasolicitudes.cpp \
+    Estructuras/grafosedes.cpp \
+    Modelos/sede.cpp
 
 HEADERS += \
     ../Vistas/paneladmin.h \
@@ -65,7 +67,9 @@ HEADERS += \
     Estructuras/nodobst.h \
     Estructuras/arbolbst.h \
     Estructuras/nodosolicitud.h \
-    Estructuras/listasolicitudes.h
+    Estructuras/listasolicitudes.h \
+    Estructuras/grafosedes.h \
+    Modelos/sede.h
 
 FORMS += \
     ../Vistas/paneladmin.ui \

@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1218</width>
-    <height>703</height>
+    <height>770</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -289,6 +289,32 @@
    </property>
    <property name="text">
     <string>Cargar Clientes (JSON)</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnReporteGrafoSedes">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>700</y>
+     <width>151</width>
+     <height>51</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Grafo de Sedes</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnReporteListaAdyacencia">
+   <property name="geometry">
+    <rect>
+     <x>170</x>
+     <y>700</y>
+     <width>151</width>
+     <height>51</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Lista Adyacencia</string>
    </property>
   </widget>
   <widget class="QComboBox" name="cmbOrdenClientes">

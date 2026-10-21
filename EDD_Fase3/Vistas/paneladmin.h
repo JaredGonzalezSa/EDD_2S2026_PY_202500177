@@ -41,6 +41,8 @@ public:
     ArbolAVL *arbolFunciones;
     ArbolB *arbolClientes;
     TablaHash *tablaReservas;
+    // ---> ESTRUCTURAS FASE 3 <---
+    GrafoSedes *grafoSedes;
 signals:
     void salirAlLogin(); // NUEVO: La señal que emitiremos
 
@@ -78,6 +80,10 @@ private slots:
     void on_btnEliminarFuncion_clicked(); // Sustituirá al viejo que solo vaciaba la matriz
 
     void on_btnCargarMatrizFuncion_clicked(); // <-- NUEVO
+    
+    // Reportes Fase 3
+    void on_btnReporteGrafoSedes_clicked();
+    void on_btnReporteListaAdyacencia_clicked();
     
     // Mejoras de UX Admin
     void on_tablaCartelera_cellClicked(int row, int column);

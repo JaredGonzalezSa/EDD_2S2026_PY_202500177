@@ -213,3 +213,51 @@ void ArbolAVL::obtenerTodasLasFuncionesRecursivo(NodoAVL* nodo, QStringList& lis
         obtenerTodasLasFuncionesRecursivo(nodo->derecho, lista);
     }
 }
+
+// === Funciones por Sede ===
+void ArbolAVL::obtenerFuncionesPorSede(string codSede, QList<Funcion>& lista) {
+    obtenerFuncionesPorSedeRecursivo(raiz, codSede, lista);
+}
+
+void ArbolAVL::obtenerFuncionesPorSedeRecursivo(NodoAVL* nodo, string codSede, QList<Funcion>& lista) {
+    if (nodo != nullptr) {
+        obtenerFuncionesPorSedeRecursivo(nodo->izquierdo, codSede, lista);
+        if (nodo->funcion.sede == codSede) {
+            lista.append(nodo->funcion);
+        }
+        obtenerFuncionesPorSedeRecursivo(nodo->derecho, codSede, lista);
+    }
+}
+
+// === Sedes por Película ===
+void ArbolAVL::obtenerSedesPorPelicula(string codPeli, QStringList& listaSedes) {
+    obtenerSedesPorPeliculaRecursivo(raiz, codPeli, listaSedes);
+}
+
+void ArbolAVL::obtenerSedesPorPeliculaRecursivo(NodoAVL* nodo, string codPeli, QStringList& listaSedes) {
+    if (nodo != nullptr) {
+        obtenerSedesPorPeliculaRecursivo(nodo->izquierdo, codPeli, listaSedes);
+        if (nodo->funcion.pelicula == codPeli && !nodo->funcion.sede.empty()) {
+            QString s = QString::fromStdString(nodo->funcion.sede);
+            if (!listaSedes.contains(s)) {
+                listaSedes.append(s);
+            }
+        }
+        obtenerSedesPorPeliculaRecursivo(nodo->derecho, codPeli, listaSedes);
+    }
+}
+
+// === Funciones por Película y Sede ===
+void ArbolAVL::obtenerFuncionesPorPeliculaYSede(string codPeli, string codSede, QList<Funcion>& lista) {
+    obtenerFuncionesPorPeliculaYSedeRecursivo(raiz, codPeli, codSede, lista);
+}
+
+void ArbolAVL::obtenerFuncionesPorPeliculaYSedeRecursivo(NodoAVL* nodo, string codPeli, string codSede, QList<Funcion>& lista) {
+    if (nodo != nullptr) {
+        obtenerFuncionesPorPeliculaYSedeRecursivo(nodo->izquierdo, codPeli, codSede, lista);
+        if (nodo->funcion.pelicula == codPeli && nodo->funcion.sede == codSede) {
+            lista.append(nodo->funcion);
+        }
+        obtenerFuncionesPorPeliculaYSedeRecursivo(nodo->derecho, codPeli, codSede, lista);
+    }
+}

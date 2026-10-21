@@ -32,6 +32,9 @@ PanelAdmin::PanelAdmin(QWidget *parent) :
     arbolClientes = new ArbolB(); 
     tablaReservas = new TablaHash();
 
+    // ---> Inicializamos Memoria Fase 3 <---
+    grafoSedes = new GrafoSedes();
+
 
     // Configuracion estetica de la tabla de la sala (Mapa de Asientos)
     ui->tablaSala->setEditTriggers(QAbstractItemView::NoEditTriggers); // Solo lectura
@@ -66,6 +69,9 @@ PanelAdmin::~PanelAdmin() {
     delete arbolFunciones;
     delete arbolClientes;
     delete tablaReservas;
+
+    // ---> Liberamos Memoria Fase 3 <---
+    delete grafoSedes;
 }
 
 // ==========================================================
@@ -79,13 +85,17 @@ void PanelAdmin::on_btnCargaMasiva_clicked() {
     // Cambiamos el filtro a .json
     QString rutaArchivo = QFileDialog::getOpenFileName(this, "Seleccionar Archivo JSON", "", "JSON Files (*.json)");
     if(!rutaArchivo.isEmpty()) {
-        bool exito = GestorJSON::cargarPeliculasYFunciones(rutaArchivo, arbolCartelera, arbolFunciones);
+        bool exito = GestorJSON::cargarPeliculasYFunciones(rutaArchivo, arbolCartelera, arbolFunciones, grafoSedes);
         
         if (exito) {
-            QMessageBox::information(this, "Éxito", "Carga masiva de Películas y Funciones completada.");
-            actualizarTabla(); // Tu función existente que dibuja el inorden
+            QString msg = "Carga masiva completada exitosamente.\n\n";
+            msg += "• Sedes en el Grafo: " + QString::number(grafoSedes->getCantidadSedes()) + "\n";
+            msg += "• Películas en Cartelera (BST) actualizadas.\n";
+            msg += "• Funciones en Árbol AVL y aristas de catálogo compartidas calculadas.";
+            QMessageBox::information(this, "Éxito", msg);
+            actualizarTabla(); // Dibuja la cartelera
         } else {
-            QMessageBox::critical(this, "Error", "El archivo seleccionado no tiene el formato correcto o no contiene películas.");
+            QMessageBox::critical(this, "Error", "El archivo seleccionado no tiene el formato correcto o no contiene información válida.");
         }
     }
 }
@@ -938,6 +948,59 @@ void PanelAdmin::on_btnReporteReservas_clicked() {
         system(comando.toStdString().c_str());
         QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
         mostrarVisorImagen(rutaPNG);
+    }
+}
+
+// ==========================================================
+// REPORTES FASE 3: GRAFO DE SEDES Y LISTA DE ADYACENCIA
+// ==========================================================
+void PanelAdmin::on_btnReporteGrafoSedes_clicked() {
+    if (grafoSedes == nullptr || grafoSedes->getCantidadSedes() == 0) {
+        QMessageBox::warning(this, "Aviso", "No hay sedes registradas para graficar el Grafo.");
+        return;
+    }
+
+    QString rutaBase = QCoreApplication::applicationDirPath() + "/";
+    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
+    QString rutaDOT = rutaBase + "reporte_grafo_sedes_" + timestamp + ".dot";
+    QString rutaPNG = rutaBase + "reporte_grafo_sedes_" + timestamp + ".png";
+
+    std::ofstream archivo(rutaDOT.toStdString());
+    if (archivo.is_open()) {
+        archivo << grafoSedes->generarDotGrafo();
+        archivo.close();
+
+        QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
+        system(comando.toStdString().c_str());
+
+        QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
+        mostrarVisorImagen(rutaPNG);
+        QMessageBox::information(this, "Reporte Generado", "El reporte del Grafo de Sedes se guardó exitosamente.");
+    }
+}
+
+void PanelAdmin::on_btnReporteListaAdyacencia_clicked() {
+    if (grafoSedes == nullptr || grafoSedes->getCantidadSedes() == 0) {
+        QMessageBox::warning(this, "Aviso", "No hay sedes registradas para graficar la Lista de Adyacencia.");
+        return;
+    }
+
+    QString rutaBase = QCoreApplication::applicationDirPath() + "/";
+    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
+    QString rutaDOT = rutaBase + "reporte_lista_adyacencia_" + timestamp + ".dot";
+    QString rutaPNG = rutaBase + "reporte_lista_adyacencia_" + timestamp + ".png";
+
+    std::ofstream archivo(rutaDOT.toStdString());
+    if (archivo.is_open()) {
+        archivo << grafoSedes->generarDotListaAdyacencia();
+        archivo.close();
+
+        QString comando = "dot -Tpng \"" + rutaDOT + "\" -o \"" + rutaPNG + "\"";
+        system(comando.toStdString().c_str());
+
+        QDesktopServices::openUrl(QUrl::fromLocalFile(rutaPNG));
+        mostrarVisorImagen(rutaPNG);
+        QMessageBox::information(this, "Reporte Generado", "El reporte de la Lista de Adyacencia se guardó exitosamente.");
     }
 }
 

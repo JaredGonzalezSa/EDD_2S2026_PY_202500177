@@ -16,12 +16,13 @@
 #include "../Estructuras/arbolb.h"
 #include "../Estructuras/tablahash.h"
 #include "../Estructuras/matrizdispersa.h"
+#include "../Estructuras/grafosedes.h"
 
 class GestorJSON {
 public:
     // Cargas Masivas
-    static bool cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl);
-    static void persistirPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl);
+    static bool cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl, GrafoSedes* grafo = nullptr);
+    static void persistirPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl, GrafoSedes* grafo = nullptr);
     static bool cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
     static void persistirClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
 

@@ -2,9 +2,9 @@
 #include <QDate>
 
 // ==========================================================
-// 1. CARGA MASIVA DE PELÍCULAS Y FUNCIONES
+// 1. CARGA MASIVA DE PELÍCULAS, FUNCIONES Y SEDES (FASE 3)
 // ==========================================================
-bool GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl) {
+bool GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl, GrafoSedes* grafo) {
     QFile archivo(ruta);
     if (!archivo.open(QIODevice::ReadOnly)) return false;
 
@@ -17,6 +17,38 @@ bool GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL
     QJsonObject root = doc.object();
     QString erroresEncontrados = "";
 
+    // 1. CARGA DE SEDES (FASE 3)
+    if (grafo != nullptr && root.contains("sedes") && root["sedes"].isArray()) {
+        QJsonArray arregloSedes = root["sedes"].toArray();
+        for (int i = 0; i < arregloSedes.size(); i++) {
+            QJsonObject objSede = arregloSedes[i].toObject();
+            QString cod = objSede["codigo"].toString().trimmed();
+            QString nom = objSede["nombre"].toString();
+            QString dir = objSede["direccion"].toString();
+            int salas = objSede["cantidad_salas"].toInt();
+            QString tel = objSede["telefono"].toString();
+
+            if (cod.isEmpty()) {
+                erroresEncontrados += "Sede Rechazada: Código vacío\n";
+                continue;
+            }
+
+            if (grafo->existeSede(cod.toStdString())) {
+                erroresEncontrados += "Sede Rechazada (" + cod + "): Código ya existente en el sistema\n";
+                continue;
+            }
+
+            if (salas <= 0) {
+                erroresEncontrados += "Sede Rechazada (" + cod + "): Cantidad de salas inválida\n";
+                continue;
+            }
+
+            Sede s(cod.toStdString(), nom.toStdString(), dir.toStdString(), salas, tel.toStdString());
+            grafo->insertarSede(s);
+        }
+    }
+
+    // 2. CARGA DE PELÍCULAS Y FUNCIONES
     if (root.contains("peliculas") && root["peliculas"].isArray()) {
         QJsonArray arregloPeliculas = root["peliculas"].toArray();
 
@@ -32,13 +64,9 @@ bool GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL
             bool valido = true;
             
             // Validar código (P + 3 números)
-            if (cod.length() != 4 || cod[0] != 'P' || !cod.mid(1).toInt()) { // toInt() falla si no son números o es 000, pero bueno, validación básica
-                bool isNum;
-                cod.mid(1).toInt(&isNum);
-                if(!isNum) {
-                    erroresEncontrados += "Pelicula Rechazada: ID inválido -> " + cod + "\n";
-                    valido = false;
-                }
+            if (cod.length() != 4 || cod[0] != 'P') {
+                erroresEncontrados += "Pelicula Rechazada: ID inválido -> " + cod + "\n";
+                valido = false;
             }
             
             // Validar Duracion
@@ -76,13 +104,29 @@ bool GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL
                 for (int j = 0; j < arregloFunciones.size(); j++) {
                     QJsonObject objFunc = arregloFunciones[j].toObject();
 
+                    QString fCod = objFunc["codigo_funcion"].toString();
+                    QString fHor = objFunc["horario"].toString();
+                    QString fSal = objFunc["sala"].toString();
+                    int fFil = objFunc["filas"].toInt();
+                    int fCol = objFunc["columnas"].toInt();
+                    QString fSede = objFunc["sede"].toString().trimmed();
+                    QString fFecha = objFunc["fecha"].toString().trimmed();
+
+                    // VALIDACIÓN FASE 3: Si se especifica sede, debe existir en el grafo
+                    if (grafo != nullptr && !fSede.isEmpty() && !grafo->existeSede(fSede.toStdString())) {
+                        erroresEncontrados += "Funcion Rechazada (" + fCod + "): La sede '" + fSede + "' no existe en el sistema\n";
+                        continue; // No insertamos funciones con sedes inexistentes
+                    }
+
                     Funcion f(
-                        objFunc["codigo_funcion"].toString().toStdString(),
+                        fCod.toStdString(),
                         p.codigo, // Relación con la película
-                        objFunc["horario"].toString().toStdString(),
-                        objFunc["sala"].toString().toStdString(),
-                        objFunc["filas"].toInt(),
-                        objFunc["columnas"].toInt()
+                        fHor.toStdString(),
+                        fSal.toStdString(),
+                        fFil,
+                        fCol,
+                        fSede.toStdString(),
+                        fFecha.toStdString()
                         );
                     avl->insertar(f);
 
@@ -93,8 +137,14 @@ bool GestorJSON::cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL
                 }
             }
         }
+
+        // Recalcular el grafo ponderado según películas compartidas
+        if (grafo != nullptr) {
+            grafo->recalcularAristas(avl);
+        }
+
         if(!erroresEncontrados.isEmpty()) {
-            QMessageBox::warning(nullptr, "Errores en Carga Masiva (Películas)", "Se omitieron los siguientes registros por formato inválido:\n\n" + erroresEncontrados);
+            QMessageBox::warning(nullptr, "Validaciones de Carga Masiva (Películas y Sedes)", "Se encontraron las siguientes inconsistencias durante la carga:\n\n" + erroresEncontrados);
         }
         return true;
     }
@@ -112,6 +162,8 @@ static void extraerFuncionesPelicula(NodoAVL* nodo, string codPeli, QJsonArray& 
             objF["sala"] = QString::fromStdString(nodo->funcion.sala);
             objF["filas"] = nodo->funcion.filas;
             objF["columnas"] = nodo->funcion.columnas;
+            objF["sede"] = QString::fromStdString(nodo->funcion.sede);
+            objF["fecha"] = QString::fromStdString(nodo->funcion.fecha);
             arregloFunciones.append(objF);
         }
         extraerFuncionesPelicula(nodo->derecho, codPeli, arregloFunciones);
@@ -144,12 +196,29 @@ static void extraerPeliculasYFunciones(NodoBST* nodo, ArbolAVL* avl, QJsonArray&
     }
 }
 
-void GestorJSON::persistirPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl) {
+void GestorJSON::persistirPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl, GrafoSedes* grafo) {
     if (bst == nullptr) return;
 
     QJsonObject root;
-    QJsonArray arregloPeliculas;
 
+    // Persistir Sedes si existen en el Grafo
+    if (grafo != nullptr) {
+        QJsonArray arregloSedes;
+        NodoSede* actS = grafo->getCabeza();
+        while (actS != nullptr) {
+            QJsonObject objS;
+            objS["codigo"] = QString::fromStdString(actS->sede.codigo);
+            objS["nombre"] = QString::fromStdString(actS->sede.nombre);
+            objS["direccion"] = QString::fromStdString(actS->sede.direccion);
+            objS["cantidad_salas"] = actS->sede.cantidad_salas;
+            objS["telefono"] = QString::fromStdString(actS->sede.telefono);
+            arregloSedes.append(objS);
+            actS = actS->siguiente;
+        }
+        root["sedes"] = arregloSedes;
+    }
+
+    QJsonArray arregloPeliculas;
     if (bst->raiz != nullptr) {
         extraerPeliculasYFunciones(bst->raiz, avl, arregloPeliculas);
     }
