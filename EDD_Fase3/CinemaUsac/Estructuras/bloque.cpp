@@ -1,6 +1,8 @@
 #include "bloque.h"
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
+#include <QDir>
 #include <QJsonDocument>
 
 Bloque::Bloque() {
@@ -157,6 +159,9 @@ Bloque* Bloque::fromJsonObject(const QJsonObject& obj) {
 }
 
 bool Bloque::guardarEnArchivo(const QString& rutaArchivo) const {
+    QFileInfo fi(rutaArchivo);
+    QDir().mkpath(fi.absolutePath());
+
     QFile file(rutaArchivo);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         return false;

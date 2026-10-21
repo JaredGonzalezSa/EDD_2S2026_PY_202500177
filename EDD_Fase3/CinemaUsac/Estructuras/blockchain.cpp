@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QRegularExpression>
+#include <QMap>
 #include <iostream>
 
 Blockchain::Blockchain(QString rutaBase) {
@@ -15,19 +16,21 @@ Blockchain::Blockchain(QString rutaBase) {
     if (!rutaBase.isEmpty()) {
         rutaCarpetaBlocks = rutaBase;
     } else {
-        // Buscar o crear la carpeta blocks/
         QString appDir = QCoreApplication::applicationDirPath();
-        QDir dirApp(appDir);
-        if (dirApp.exists("blocks")) {
-            rutaCarpetaBlocks = dirApp.absoluteFilePath("blocks");
-        } else if (QDir("blocks").exists()) {
-            rutaCarpetaBlocks = QDir("blocks").absolutePath();
-        } else {
-            // Crear en el directorio de la aplicación
-            dirApp.mkdir("blocks");
-            rutaCarpetaBlocks = dirApp.absoluteFilePath("blocks");
+        // Definir carpeta estándar 'blocks' junto al ejecutable
+        rutaCarpetaBlocks = QDir(appDir).absoluteFilePath("blocks");
+
+        // Si ya existían bloques en CWD o ruta relativa, adoptar esa carpeta
+        if (!QDir(rutaCarpetaBlocks).exists()) {
+            if (QDir("blocks").exists()) {
+                rutaCarpetaBlocks = QDir("blocks").absolutePath();
+            } else if (QDir(appDir + "/../../blocks").exists()) {
+                rutaCarpetaBlocks = QDir(appDir + "/../../blocks").absolutePath();
+            }
         }
     }
+    // Asegurar siempre la creación física del directorio en disco
+    QDir().mkpath(rutaCarpetaBlocks);
 }
 
 Blockchain::~Blockchain() {
@@ -136,13 +139,17 @@ Bloque* Blockchain::generarNuevoBloque() {
     // Minar bloque con PoW (0000)
     nuevo->minarBloque();
 
-    // Guardar en disco
-    QDir dir(rutaCarpetaBlocks);
-    if (!dir.exists()) {
-        dir.mkpath(".");
-    }
-    QString rutaArchivo = dir.absoluteFilePath(QString("block%1.json").arg(nuevoIndex));
+    // Guardar en disco asegurando que el directorio exista
+    QDir().mkpath(rutaCarpetaBlocks);
+    QString rutaArchivo = QDir(rutaCarpetaBlocks).absoluteFilePath(QString("block%1.json").arg(nuevoIndex));
     nuevo->guardarEnArchivo(rutaArchivo);
+
+    // Respaldo de seguridad en carpeta blocks del directorio de trabajo si es distinta
+    QString rutaCwdBlocks = QDir("blocks").absoluteFilePath(QString("block%1.json").arg(nuevoIndex));
+    if (QDir::cleanPath(rutaCwdBlocks) != QDir::cleanPath(rutaArchivo)) {
+        QDir().mkpath(QDir("blocks").absolutePath());
+        nuevo->guardarEnArchivo(rutaCwdBlocks);
+    }
 
     // Insertar por delante
     insertarPorDelante(nuevo);
@@ -164,18 +171,33 @@ void Blockchain::cargarYAuditarDesdeDisco() {
     cabeza = nullptr;
     totalBloques = 0;
 
-    QDir dir(rutaCarpetaBlocks);
-    if (!dir.exists()) {
-        dir.mkpath(".");
-        return;
-    }
+    // Buscar en rutaCarpetaBlocks y en ubicaciones alternativas si estuviera vacía
+    QStringList rutasCandidatas;
+    rutasCandidatas << rutaCarpetaBlocks;
+    QString appDir = QCoreApplication::applicationDirPath();
+    rutasCandidatas << QDir(appDir).absoluteFilePath("blocks");
+    rutasCandidatas << QDir("blocks").absolutePath();
+    rutasCandidatas << QDir(appDir + "/../blocks").absolutePath();
+    rutasCandidatas << QDir(appDir + "/../../blocks").absolutePath();
 
-    // 2. Enlistar todos los archivos block*.json
     QStringList filtros;
     filtros << "block*.json";
-    QFileInfoList archivos = dir.entryInfoList(filtros, QDir::Files, QDir::Name);
+    QFileInfoList archivos;
+
+    for (const QString& candidata : rutasCandidatas) {
+        QDir d(candidata);
+        if (d.exists()) {
+            QFileInfoList lista = d.entryInfoList(filtros, QDir::Files, QDir::Name);
+            if (!lista.isEmpty()) {
+                archivos = lista;
+                rutaCarpetaBlocks = candidata;
+                break;
+            }
+        }
+    }
 
     if (archivos.isEmpty()) {
+        QDir().mkpath(rutaCarpetaBlocks);
         return;
     }
 
@@ -374,34 +396,108 @@ bool Blockchain::obtenerResumenVentas(int& totalBoletos, double& montoTotal, QSt
     if (!ultValido) {
         totalBoletos = 0;
         montoTotal = 0.0;
-        desglose = "No hay bloques válidos registrados en la Blockchain.";
+        desglose = "No hay bloques válidos registrados en la Blockchain.\n";
+        if (cantidadPendientes > 0) {
+            desglose += QString("\n(Nota: Hay %1 transacciones en cola temporal esperando minado en el próximo bloque).").arg(cantidadPendientes);
+        }
         return false;
     }
 
-    totalBoletos = ultValido->cantidadTransacciones;
+    // 1. Recorrer todos los bloques válidos de la cadena desde el génesis (0) hasta el último válido
+    totalBoletos = 0;
     montoTotal = 0.0;
-    desglose = QString("=== RESUMEN DE VENTAS (Bloque #%1) ===\n").arg(ultValido->index);
-    desglose += QString("Fecha del Bloque: %1\n").arg(QString::fromStdString(ultValido->timestamp));
-    desglose += QString("Hash del Bloque: %1\n\n").arg(QString::fromStdString(ultValido->hash));
-    desglose += "--- Detalle de Transacciones Registradas ---\n";
 
-    for (int i = 0; i < ultValido->cantidadTransacciones; i++) {
-        const Transaccion& t = ultValido->transacciones[i];
-        montoTotal += t.monto;
-        desglose += QString("[%1] Tx: %2 | Reserva: %3 | Cliente: %4 | Función: %5 | Asiento: Fila %6, Col %7 | Método: %8 | Monto: Q%9 | Fecha: %10\n")
-                        .arg(i + 1)
-                        .arg(QString::fromStdString(t.codigo_transaccion))
-                        .arg(QString::fromStdString(t.codigo_reserva))
-                        .arg(QString::fromStdString(t.id_cliente))
-                        .arg(QString::fromStdString(t.codigo_funcion))
-                        .arg(t.fila)
-                        .arg(t.columna)
-                        .arg(QString::fromStdString(t.metodo_pago))
-                        .arg(t.monto, 0, 'f', 2)
-                        .arg(QString::fromStdString(t.fecha_pago));
+    QMap<QString, int> boletosPorFuncion;
+    QMap<QString, double> montoPorFuncion;
+    QMap<QString, int> boletosPorFecha;
+    QMap<QString, double> montoPorFecha;
+
+    QString desgloseBloques = "";
+    int maxIndexValido = ultValido->index;
+
+    for (int bIdx = 0; bIdx <= maxIndexValido; bIdx++) {
+        Bloque* b = buscarBloquePorIndex(bIdx);
+        if (!b || !b->esValido) continue;
+
+        totalBoletos += b->cantidadTransacciones;
+        double subtotalBloque = 0.0;
+
+        desgloseBloques += QString("► BLOQUE #%1 (Timestamp: %2 | Hash: %3...)\n")
+                               .arg(b->index)
+                               .arg(QString::fromStdString(b->timestamp))
+                               .arg(QString::fromStdString(b->hash).left(16));
+
+        if (b->cantidadTransacciones == 0) {
+            desgloseBloques += "   (Bloque de control sin compras registradas)\n";
+        } else {
+            for (int tIdx = 0; tIdx < b->cantidadTransacciones; tIdx++) {
+                const Transaccion& t = b->transacciones[tIdx];
+                montoTotal += t.monto;
+                subtotalBloque += t.monto;
+
+                QString codF = QString::fromStdString(t.codigo_funcion);
+                boletosPorFuncion[codF] += 1;
+                montoPorFuncion[codF] += t.monto;
+
+                QString fecha = QString::fromStdString(t.fecha_pago);
+                boletosPorFecha[fecha] += 1;
+                montoPorFecha[fecha] += t.monto;
+
+                desgloseBloques += QString("   [%1] Tx: %2 | Reserva: %3 | Cli: %4 | Fun: %5 | Asiento: [%6][%7] | %8 | Q%9 | %10\n")
+                                       .arg(tIdx + 1)
+                                       .arg(QString::fromStdString(t.codigo_transaccion))
+                                       .arg(QString::fromStdString(t.codigo_reserva))
+                                       .arg(QString::fromStdString(t.id_cliente))
+                                       .arg(codF)
+                                       .arg(t.fila)
+                                       .arg(t.columna)
+                                       .arg(QString::fromStdString(t.metodo_pago))
+                                       .arg(t.monto, 0, 'f', 2)
+                                       .arg(fecha);
+            }
+        }
+        desgloseBloques += QString("   Subtotal Bloque #%1: Q%2 (%3 boletos)\n\n")
+                               .arg(b->index).arg(subtotalBloque, 0, 'f', 2).arg(b->cantidadTransacciones);
     }
 
-    desglose += QString("\nTOTAL RECAUDADO: Q%1\n").arg(montoTotal, 0, 'f', 2);
+    // 2. Construir balance general estructurado
+    desglose = "========================================================\n";
+    desglose += "        BALANCE FINANCIERO DE VENTAS (BLOCKCHAIN)        \n";
+    desglose += "========================================================\n\n";
+    desglose += QString("• TOTAL BOLETOS VENDIDOS:  %1\n").arg(totalBoletos);
+    desglose += QString("• MONTO TOTAL RECAUDADO:   Q%1\n").arg(montoTotal, 0, 'f', 2);
+    desglose += QString("• ÚLTIMO BLOQUE VÁLIDO:    Bloque #%1 (Hash: %2...)\n\n")
+                    .arg(ultValido->index)
+                    .arg(QString::fromStdString(ultValido->hash).left(16));
+
+    // Desglose por función
+    desglose += "--- DESGLOSE POR FUNCIÓN ---\n";
+    for (auto it = boletosPorFuncion.begin(); it != boletosPorFuncion.end(); ++it) {
+        desglose += QString("• Función %1: %2 boletos vendidos  ->  Recaudado: Q%3\n")
+                        .arg(it.key()).arg(it.value()).arg(montoPorFuncion[it.key()], 0, 'f', 2);
+    }
+    if (boletosPorFuncion.isEmpty()) desglose += "Sin ventas por función registradas.\n";
+    desglose += "\n";
+
+    // Desglose por fecha
+    desglose += "--- DESGLOSE POR FECHA DE PAGO ---\n";
+    for (auto it = boletosPorFecha.begin(); it != boletosPorFecha.end(); ++it) {
+        desglose += QString("• Fecha %1: %2 boletos vendidos  ->  Recaudado: Q%3\n")
+                        .arg(it.key()).arg(it.value()).arg(montoPorFecha[it.key()], 0, 'f', 2);
+    }
+    if (boletosPorFecha.isEmpty()) desglose += "Sin ventas por fecha registradas.\n";
+    desglose += "\n";
+
+    // Desglose por bloques
+    desglose += "--- DESGLOSE DETALLADO POR BLOQUE ---\n";
+    desglose += desgloseBloques;
+
+    if (cantidadPendientes > 0) {
+        desglose += QString("--------------------------------------------------------\n"
+                            "(Nota: Hay %1 transacciones en cola temporal esperando el próximo bloque).\n")
+                        .arg(cantidadPendientes);
+    }
+
     return true;
 }
 
