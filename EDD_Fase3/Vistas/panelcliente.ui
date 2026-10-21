@@ -295,6 +295,19 @@
     <string>Editar Perfil</string>
    </property>
   </widget>
+   <widget class="QPushButton" name="btnComprobante">
+    <property name="geometry">
+     <rect>
+      <x>780</x>
+      <y>610</y>
+      <width>160</width>
+      <height>45</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Comprobante Compra</string>
+    </property>
+   </widget>
  </widget>
  <resources/>
  <connections/>

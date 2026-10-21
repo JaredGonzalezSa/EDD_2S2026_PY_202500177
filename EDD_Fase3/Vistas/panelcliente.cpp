@@ -5,6 +5,9 @@
 #include <QStringList>
 #include <QDate>
 #include <QDateTime>
+#include <QDialog>
+#include <QVBoxLayout>
+#include <QTextEdit>
 
 PanelCliente::PanelCliente(QWidget *parent) :
     QWidget(parent),
@@ -19,6 +22,8 @@ PanelCliente::PanelCliente(QWidget *parent) :
     salaCine = nullptr;
     listaPromos = nullptr;
     listaSolicitudes = nullptr;
+    grafoSedes = nullptr;
+    blockchain = nullptr;
 
     ui->tablaCarteleraCliente->setColumnCount(8);
     QStringList headers = {"CÓDIGO", "TÍTULO", "GÉNERO", "DURACIÓN", "CLASIF", "IDIOMA", "ESTRENO", "FIN"};
@@ -35,7 +40,7 @@ PanelCliente::~PanelCliente() {
     delete ui;
 }
 
-void PanelCliente::setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, TablaHash* hash, MatrizDispersa* sala, ListaPromociones* promos, ListaSolicitudes* sol, GrafoSedes* grafo) {
+void PanelCliente::setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, TablaHash* hash, MatrizDispersa* sala, ListaPromociones* promos, ListaSolicitudes* sol, GrafoSedes* grafo, Blockchain* bc) {
     this->arbolCartelera = bst;
     this->arbolFunciones = avl;
     this->arbolClientes = b;
@@ -44,6 +49,7 @@ void PanelCliente::setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, Tabla
     this->listaPromos = promos;
     this->listaSolicitudes = sol;
     this->grafoSedes = grafo;
+    this->blockchain = bc;
 }
 
 void PanelCliente::setClienteLogueado(QString id) {
@@ -334,7 +340,18 @@ void PanelCliente::on_btnReservarAsiento_clicked() {
         }
     }
 
-    QString fechaActual = QDate::currentDate().toString("yyyy-MM-dd");
+    // Solicitud de Método de Pago (Fase 3: Q45.00 tarifa fija)
+    QStringList metodos = {"Tarjeta", "Efectivo"};
+    bool okMetodo;
+    QString metodoPago = QInputDialog::getItem(this, "Pago de Boleto", 
+                                               "Tarifa fija: Q45.00\nSeleccione el método de pago:", 
+                                               metodos, 0, false, &okMetodo);
+    if (!okMetodo || metodoPago.isEmpty()) {
+        QMessageBox::information(this, "Operación Cancelada", "Se canceló la compra del boleto.");
+        return;
+    }
+
+    QString fechaActual = QDate::currentDate().toString("dd-MM-yyyy");
     QString codReserva = "R_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
     Reserva nuevaReserva(codReserva.toStdString(), funcionActiva.codigo_funcion, fila, col, fechaActual.toStdString());
 
@@ -348,11 +365,51 @@ void PanelCliente::on_btnReservarAsiento_clicked() {
     salaCine->reservar(fila, col, codReserva.toStdString());
     GestorJSON::persistirMatrizFuncion(funcionActiva, salaCine);
     
-    // PERSISTENCIA FASE 2: CLientes y Reservas
+    // PERSISTENCIA FASE 2: Clientes y Reservas
     QString rutaClientes = QCoreApplication::applicationDirPath() + "/clientes.json";
     GestorJSON::persistirClientesYReservas(rutaClientes, arbolClientes, tablaReservas);
 
-    QMessageBox::information(this, "Éxito", "¡Reserva Confirmada!\nCódigo: " + codReserva);
+    // REGISTRO Y ENCOLAMIENTO EN BLOCKCHAIN (FASE 3)
+    QString codTrans = QString("T%1").arg(QDateTime::currentDateTime().toString("mmsszzz"));
+    Transaccion nuevaTx(codTrans.toStdString(), codReserva.toStdString(), idClienteLogueado.toStdString(), 
+                        funcionActiva.codigo_funcion, fila, col, 45.0, metodoPago.toStdString(), fechaActual.toStdString());
+
+    QString mensajeExito = QString("¡Compra y Reserva Exitosa!\n\n"
+                                   "Código Transacción: %1\n"
+                                   "Código Reserva: %2\n"
+                                   "Función: %3\n"
+                                   "Asiento: Fila %4, Columna %5\n"
+                                   "Total Pagado: Q45.00\n"
+                                   "Método de Pago: %6\n"
+                                   "Fecha: %7")
+                               .arg(codTrans)
+                               .arg(codReserva)
+                               .arg(QString::fromStdString(funcionActiva.codigo_funcion))
+                               .arg(fila)
+                               .arg(col)
+                               .arg(metodoPago)
+                               .arg(fechaActual);
+
+    if (blockchain != nullptr) {
+        blockchain->encolarTransaccion(nuevaTx);
+        int pendientes = blockchain->getCantidadPendientes();
+
+        if (pendientes >= 4) {
+            Bloque* bMinado = blockchain->generarNuevoBloque();
+            if (bMinado) {
+                mensajeExito += QString("\n\n★ ¡AUTOMINADO BLOCKCHAIN ACTIVADO! ★\n"
+                                        "Se acumularon 4 transacciones de compra.\n"
+                                        "Se ha minado automáticamente el Bloque #%1.\n"
+                                        "Hash: %2...")
+                                    .arg(bMinado->index)
+                                    .arg(QString::fromStdString(bMinado->hash).left(16));
+            }
+        } else {
+            mensajeExito += QString("\n\n(Transacciones acumuladas en memoria: %1/4 para autominado)").arg(pendientes);
+        }
+    }
+
+    QMessageBox::information(this, "Éxito", mensajeExito);
     dibujarMatrizCliente();
 }
 
@@ -413,24 +470,292 @@ void PanelCliente::on_btnCancelarReserva_clicked() {
 }
 
 void PanelCliente::on_btnVerHistorial_clicked() {
-    Cliente* c = arbolClientes->buscar(idClienteLogueado.toStdString());
-    if (c == nullptr || c->cantidad_reservas == 0) {
-        QMessageBox::information(this, "Historial", "No tienes reservas registradas.");
+    QString info = QString("=== HISTORIAL DE COMPRAS (Desde Blockchain) ===\n"
+                           "Cliente Activo: %1\n\n").arg(idClienteLogueado);
+
+    int comprasEncontradas = 0;
+    string idCli = idClienteLogueado.trimmed().toUpper().toStdString();
+
+    if (blockchain != nullptr) {
+        // 1. Mostrar transacciones pendientes en memoria (aún en cola para el próximo bloque)
+        Transaccion* pend = blockchain->getTransaccionesPendientes();
+        int cantPend = blockchain->getCantidadPendientes();
+        bool cabeceraPendiente = false;
+
+        for (int i = 0; i < cantPend; i++) {
+            QString idT = QString::fromStdString(pend[i].id_cliente).trimmed().toUpper();
+            if (idT == QString::fromStdString(idCli)) {
+                if (!cabeceraPendiente) {
+                    info += "--- Transacciones Recientes (En Cola Temporal para Minado) ---\n";
+                    cabeceraPendiente = true;
+                }
+                comprasEncontradas++;
+                info += QString("★ CÓDIGO TRANSACCIÓN: %1 ★\n"
+                                "Código Reserva:     %2\n"
+                                "Función:            %3\n"
+                                "Asiento:            Fila %4, Columna %5\n"
+                                "Monto:              Q%6\n"
+                                "Método de Pago:     %7\n"
+                                "Fecha de Pago:      %8\n"
+                                "Estado Blockchain:  [En cola - se minará al llegar a 4 compras]\n"
+                                "-------------------------------------------\n")
+                            .arg(QString::fromStdString(pend[i].codigo_transaccion))
+                            .arg(QString::fromStdString(pend[i].codigo_reserva))
+                            .arg(QString::fromStdString(pend[i].codigo_funcion))
+                            .arg(pend[i].fila)
+                            .arg(pend[i].columna)
+                            .arg(pend[i].monto, 0, 'f', 2)
+                            .arg(QString::fromStdString(pend[i].metodo_pago))
+                            .arg(QString::fromStdString(pend[i].fecha_pago));
+            }
+        }
+
+        // 2. Mostrar transacciones registradas en bloques de la Blockchain
+        Bloque* ultValido = blockchain->getUltimoBloqueValido();
+        if (ultValido != nullptr) {
+            info += QString("\n--- Transacciones Inmutables (Registradas en Bloques Válidos) ---\n"
+                            "Último Bloque Válido: #%1 (Hash: %2...)\n\n")
+                        .arg(ultValido->index)
+                        .arg(QString::fromStdString(ultValido->hash).left(16));
+        }
+
+        Bloque* act = blockchain->getUltimoBloque();
+        while (act) {
+            for (int i = 0; i < act->cantidadTransacciones; i++) {
+                const Transaccion& t = act->transacciones[i];
+                QString idT = QString::fromStdString(t.id_cliente).trimmed().toUpper();
+                if (idT == QString::fromStdString(idCli)) {
+                    comprasEncontradas++;
+                    QString estadoTx = act->esValido 
+                        ? "CONFIRMADA E INMUTABLE (Bloque Válido)" 
+                        : "ADVERTENCIA: Bloque comprometido en auditoría de integridad";
+                    info += QString("★ CÓDIGO TRANSACCIÓN: %1 ★\n"
+                                    "Bloque Asignado:    Bloque #%2 (Hash: %3...)\n"
+                                    "Código Reserva:     %4\n"
+                                    "Función:            %5\n"
+                                    "Asiento:            Fila %6, Columna %7\n"
+                                    "Monto:              Q%8\n"
+                                    "Método de Pago:     %9\n"
+                                    "Fecha de Pago:      %10\n"
+                                    "Estado:             %11\n"
+                                    "-------------------------------------------\n")
+                                .arg(QString::fromStdString(t.codigo_transaccion))
+                                .arg(act->index)
+                                .arg(QString::fromStdString(act->hash).left(16))
+                                .arg(QString::fromStdString(t.codigo_reserva))
+                                .arg(QString::fromStdString(t.codigo_funcion))
+                                .arg(t.fila)
+                                .arg(t.columna)
+                                .arg(t.monto, 0, 'f', 2)
+                                .arg(QString::fromStdString(t.metodo_pago))
+                                .arg(QString::fromStdString(t.fecha_pago))
+                                .arg(estadoTx);
+                }
+            }
+            act = act->siguiente;
+        }
+    }
+
+    // 3. Fallback con reservas de la Tabla Hash si no se encontraron transacciones en blockchain
+    if (comprasEncontradas == 0) {
+        Cliente* c = arbolClientes ? arbolClientes->buscar(idCli) : nullptr;
+        if (c != nullptr && c->cantidad_reservas > 0) {
+            info += "(Mostrando reservas registradas en el sistema)\n\n";
+            for (int i = 0; i < c->cantidad_reservas; i++) {
+                string cod_reserva = c->codigos_reservas[i];
+                Reserva* r = tablaReservas ? tablaReservas->buscar(cod_reserva) : nullptr;
+                if (r != nullptr) {
+                    comprasEncontradas++;
+                    Transaccion txFallback;
+                    int idxB = -1;
+                    string hB = "";
+                    bool txExiste = (blockchain != nullptr && blockchain->buscarTransaccion(r->codigo_reserva, txFallback, idxB, hB));
+                    QString codTxMostrar = txExiste ? QString::fromStdString(txFallback.codigo_transaccion) : QString::fromStdString(r->codigo_reserva);
+
+                    info += QString("★ CÓDIGO TRANSACCIÓN: %1 ★\n").arg(codTxMostrar);
+                    info += "Código Reserva:     " + QString::fromStdString(r->codigo_reserva) + "\n";
+                    info += "Función:            " + QString::fromStdString(r->codigo_funcion) + "\n";
+                    info += "Asiento:            Fila " + QString::number(r->fila) + ", Columna " + QString::number(r->columna) + "\n";
+                    info += "Fecha:              " + QString::fromStdString(r->fecha_reserva) + "\n";
+                    info += "-------------------------------------------\n";
+                }
+            }
+        }
+    }
+
+    if (comprasEncontradas == 0) {
+        info += "No se encontraron compras ni reservas registradas para este cliente.";
+    }
+
+    QDialog dlg(this);
+    dlg.setWindowTitle("Historial de Compras - Blockchain");
+    dlg.resize(640, 480);
+    dlg.setStyleSheet("QDialog { background-color: #1E1E2F; }");
+    QVBoxLayout* layout = new QVBoxLayout(&dlg);
+
+    QTextEdit* txt = new QTextEdit(&dlg);
+    txt->setReadOnly(true);
+    txt->setText(info);
+    txt->setStyleSheet("font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; background-color: #27293D; color: #00F2C3; border: 1px solid #1D8CF8; border-radius: 6px; padding: 12px; line-height: 1.4;");
+    layout->addWidget(txt);
+
+    QPushButton* btnCerrar = new QPushButton("Cerrar", &dlg);
+    btnCerrar->setStyleSheet("background-color: #1D8CF8; color: white; font-weight: bold; font-size: 12px; padding: 8px; border-radius: 4px;");
+    connect(btnCerrar, &QPushButton::clicked, &dlg, &QDialog::accept);
+    layout->addWidget(btnCerrar);
+
+    dlg.exec();
+}
+
+void PanelCliente::on_btnComprobante_clicked() {
+    if (blockchain == nullptr) {
+        QMessageBox::information(this, "Comprobante", "Módulo de Blockchain no conectado.");
         return;
     }
 
-    QString info = "--- Tu Historial ---\n\n";
-    for (int i = 0; i < c->cantidad_reservas; i++) {
-        string cod_reserva = c->codigos_reservas[i];
-        Reserva* r = tablaReservas->buscar(cod_reserva);
-        if (r != nullptr) {
-            info += "Código: " + QString::fromStdString(r->codigo_reserva) + "\n";
-            info += "Función: " + QString::fromStdString(r->codigo_funcion) + "\n";
-            info += "Asiento: [" + QString::number(r->fila) + "][" + QString::number(r->columna) + "]\n";
-            info += "----------------------------\n";
+    string idCli = idClienteLogueado.trimmed().toUpper().toStdString();
+    QStringList codigosUsuario;
+
+    // 1. Recolectar transacciones pendientes del usuario en memoria
+    Transaccion* pend = blockchain->getTransaccionesPendientes();
+    for (int i = 0; i < blockchain->getCantidadPendientes(); i++) {
+        QString idT = QString::fromStdString(pend[i].id_cliente).trimmed().toUpper();
+        if (idT == QString::fromStdString(idCli)) {
+            QString item = QString::fromStdString(pend[i].codigo_transaccion) + " (Función: " + 
+                           QString::fromStdString(pend[i].codigo_funcion) + " - En Cola)";
+            if (!codigosUsuario.contains(item)) codigosUsuario.append(item);
         }
     }
-    QMessageBox::information(this, "Mis Reservas", info);
+
+    // 2. Recolectar transacciones del usuario en todos los bloques de Blockchain
+    Bloque* act = blockchain->getUltimoBloque();
+    while (act) {
+        for (int i = 0; i < act->cantidadTransacciones; i++) {
+            QString idT = QString::fromStdString(act->transacciones[i].id_cliente).trimmed().toUpper();
+            if (idT == QString::fromStdString(idCli)) {
+                QString estadoTxt = act->esValido ? "" : " [Bloque Alterado]";
+                QString item = QString::fromStdString(act->transacciones[i].codigo_transaccion) + 
+                               " (Bloque #" + QString::number(act->index) + " - " + 
+                               QString::fromStdString(act->transacciones[i].codigo_funcion) + estadoTxt + ")";
+                if (!codigosUsuario.contains(item)) codigosUsuario.append(item);
+            }
+        }
+        act = act->siguiente;
+    }
+
+    // 3. Si aún no hay en la lista, buscar en reservas registradas del cliente
+    if (codigosUsuario.isEmpty()) {
+        Cliente* c = arbolClientes ? arbolClientes->buscar(idCli) : nullptr;
+        if (c != nullptr) {
+            for (int i = 0; i < c->cantidad_reservas; i++) {
+                string cod_reserva = c->codigos_reservas[i];
+                Transaccion txF;
+                int idxB = -1;
+                string hB = "";
+                if (blockchain->buscarTransaccion(cod_reserva, txF, idxB, hB)) {
+                    QString item = QString::fromStdString(txF.codigo_transaccion) + " (Función: " + QString::fromStdString(txF.codigo_funcion) + ")";
+                    if (!codigosUsuario.contains(item)) codigosUsuario.append(item);
+                } else {
+                    QString item = QString::fromStdString(cod_reserva) + " (Reserva)";
+                    if (!codigosUsuario.contains(item)) codigosUsuario.append(item);
+                }
+            }
+        }
+    }
+
+    QString codTrans = "";
+    if (!codigosUsuario.isEmpty()) {
+        bool ok;
+        QString seleccion = QInputDialog::getItem(this, "Comprobante de Compra", 
+                                                 "Seleccione su transacción de la lista (o presione Cancelar para escribirla manualmente):", 
+                                                 codigosUsuario, 0, false, &ok);
+        if (ok && !seleccion.isEmpty()) {
+            codTrans = seleccion.split(" ").first().trimmed();
+        }
+    }
+
+    if (codTrans.isEmpty()) {
+        codTrans = QInputDialog::getText(this, "Comprobante de Transacción", 
+                                         "Ingrese su Código de Transacción o Reserva (Ej: T1928842 o R_...):");
+        if (codTrans.trimmed().isEmpty()) return;
+    }
+
+    Transaccion t;
+    int indexBloque = -1;
+    string hashBloque = "";
+
+    bool encontrada = blockchain->buscarTransaccion(codTrans.trimmed().toStdString(), t, indexBloque, hashBloque);
+    
+    // Si no se encontró en blockchain pero existe en la tabla de reservas
+    if (!encontrada) {
+        Reserva* r = tablaReservas ? tablaReservas->buscar(codTrans.trimmed().toStdString()) : nullptr;
+        if (r != nullptr) {
+            t.codigo_transaccion = r->codigo_reserva;
+            t.codigo_reserva = r->codigo_reserva;
+            t.id_cliente = idClienteLogueado.toStdString();
+            t.codigo_funcion = r->codigo_funcion;
+            t.fila = r->fila;
+            t.columna = r->columna;
+            t.monto = 45.0;
+            t.metodo_pago = "Tarjeta/Efectivo";
+            t.fecha_pago = r->fecha_reserva;
+            t.estado = "RESERVA REGISTRADA";
+            indexBloque = -2;
+            encontrada = true;
+        }
+    }
+
+    if (!encontrada) {
+        QMessageBox::warning(this, "No encontrada", 
+            "No se encontró la transacción o reserva '" + codTrans + "' en los registros de la Blockchain.");
+        return;
+    }
+
+    QString comprobante = "========================================================\n";
+    comprobante += "             CINEMA USAC - COMPROBANTE OFICIAL          \n";
+    comprobante += "========================================================\n\n";
+    comprobante += " Código Transacción: " + QString::fromStdString(t.codigo_transaccion) + "\n";
+    comprobante += " Código Reserva:     " + QString::fromStdString(t.codigo_reserva) + "\n";
+    comprobante += " ID Cliente:         " + QString::fromStdString(t.id_cliente) + "\n";
+    comprobante += " Código Función:     " + QString::fromStdString(t.codigo_funcion) + "\n";
+    comprobante += " Asiento Reservado:  Fila " + QString::number(t.fila) + ", Columna " + QString::number(t.columna) + "\n";
+    comprobante += " Monto Pagado:       Q" + QString::number(t.monto, 'f', 2) + "\n";
+    comprobante += " Método de Pago:     " + QString::fromStdString(t.metodo_pago) + "\n";
+    comprobante += " Fecha de Pago:      " + QString::fromStdString(t.fecha_pago) + "\n";
+    comprobante += " Estado:             " + QString::fromStdString(t.estado) + "\n\n";
+    comprobante += "--------------------------------------------------------\n";
+    comprobante += " INFORMACIÓN CRIPTOGRÁFICA DE BLOCKCHAIN:\n";
+    if (indexBloque >= 0) {
+        Bloque* bEncontrado = blockchain->buscarBloquePorIndex(indexBloque);
+        bool bValido = (bEncontrado != nullptr && bEncontrado->esValido);
+        comprobante += " Registrada en:      Bloque #" + QString::number(indexBloque) + (bValido ? " [Íntegro/Válido]\n" : " [ADVERTENCIA: Bloque Comprometido]\n");
+        comprobante += " Hash del Bloque:    " + QString::fromStdString(hashBloque) + "\n";
+        comprobante += " Integridad:         " + QString(bValido ? "VÁLIDA (Prueba PoW y Merkle verificadas)\n" : "COMPROMETIDA (Fallo en auditoría de Hash/Merkle)\n");
+    } else if (indexBloque == -1) {
+        comprobante += " Estado en Cadena:   En cola temporal (esperando minado al acumular 4 compras)\n";
+    } else {
+        comprobante += " Estado en Cadena:   Registrada en Tabla Hash del Sistema\n";
+    }
+    comprobante += "========================================================\n";
+
+    QDialog dlg(this);
+    dlg.setWindowTitle("Comprobante Oficial - " + QString::fromStdString(t.codigo_transaccion));
+    dlg.resize(600, 480);
+    dlg.setStyleSheet("QDialog { background-color: #1E1E2F; }");
+    QVBoxLayout* layout = new QVBoxLayout(&dlg);
+
+    QTextEdit* txt = new QTextEdit(&dlg);
+    txt->setReadOnly(true);
+    txt->setText(comprobante);
+    txt->setStyleSheet("font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; background-color: #27293D; color: #00F2C3; border: 1px solid #00F2C3; border-radius: 6px; padding: 14px; line-height: 1.4;");
+    layout->addWidget(txt);
+
+    QPushButton* btnCerrar = new QPushButton("Cerrar Comprobante", &dlg);
+    btnCerrar->setStyleSheet("background-color: #00F2C3; color: #1E1E2F; font-weight: bold; font-size: 12px; padding: 8px; border-radius: 4px;");
+    connect(btnCerrar, &QPushButton::clicked, &dlg, &QDialog::accept);
+    layout->addWidget(btnCerrar);
+
+    dlg.exec();
 }
 
 void PanelCliente::on_btnEditarPerfil_clicked() {

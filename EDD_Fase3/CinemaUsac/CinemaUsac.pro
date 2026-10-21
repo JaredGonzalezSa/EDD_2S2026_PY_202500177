@@ -37,7 +37,11 @@ SOURCES += \
     Estructuras/nodosolicitud.cpp \
     Estructuras/listasolicitudes.cpp \
     Estructuras/grafosedes.cpp \
-    Modelos/sede.cpp
+    Modelos/sede.cpp \
+    Modelos/transaccion.cpp \
+    Estructuras/arbolmerkle.cpp \
+    Estructuras/bloque.cpp \
+    Estructuras/blockchain.cpp
 
 HEADERS += \
     ../Vistas/paneladmin.h \
@@ -69,7 +73,11 @@ HEADERS += \
     Estructuras/nodosolicitud.h \
     Estructuras/listasolicitudes.h \
     Estructuras/grafosedes.h \
-    Modelos/sede.h
+    Modelos/sede.h \
+    Modelos/transaccion.h \
+    Estructuras/arbolmerkle.h \
+    Estructuras/bloque.h \
+    Estructuras/blockchain.h
 
 FORMS += \
     ../Vistas/paneladmin.ui \

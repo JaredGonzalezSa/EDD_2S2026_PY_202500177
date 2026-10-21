@@ -13,6 +13,7 @@
 #include "Estructuras/arbolb.h"
 #include "Estructuras/tablahash.h"
 #include "Modelos/gestorjson.h"
+#include "Estructuras/blockchain.h"
 
 
 #include <QDate>
@@ -43,6 +44,7 @@ public:
     TablaHash *tablaReservas;
     // ---> ESTRUCTURAS FASE 3 <---
     GrafoSedes *grafoSedes;
+    Blockchain *blockchain;
 signals:
     void salirAlLogin(); // NUEVO: La señal que emitiremos
 
@@ -90,6 +92,12 @@ private slots:
     void on_btnPeliculasPorSede_clicked();
     void on_btnCaminoBFS_clicked();
     void on_btnRankingSedes_clicked();
+
+    // Blockchain Fase 3
+    void on_btnGenerarBloque_clicked();
+    void on_btnVentasTotales_clicked();
+    void on_btnReporteBlockchain_clicked();
+    void on_btnReporteMerkle_clicked();
     
     // Mejoras de UX Admin
     void on_tablaCartelera_cellClicked(int row, int column);

@@ -13,6 +13,7 @@
 #include <QScrollArea>
 #include <QLabel>
 #include <QPixmap>
+#include <QTextEdit>
 
 PanelAdmin::PanelAdmin(QWidget *parent) :
     QWidget(parent),
@@ -34,6 +35,9 @@ PanelAdmin::PanelAdmin(QWidget *parent) :
 
     // ---> Inicializamos Memoria Fase 3 <---
     grafoSedes = new GrafoSedes();
+    blockchain = new Blockchain();
+    blockchain->cargarYAuditarDesdeDisco();
+    blockchain->reconstruirTablaHash(tablaReservas);
 
 
     // Configuracion estetica de la tabla de la sala (Mapa de Asientos)
@@ -72,6 +76,7 @@ PanelAdmin::~PanelAdmin() {
 
     // ---> Liberamos Memoria Fase 3 <---
     delete grafoSedes;
+    delete blockchain;
 }
 
 // ==========================================================
@@ -1642,4 +1647,128 @@ void PanelAdmin::on_btnLiberarAsiento_clicked() {
 
     dibujarMatriz(); // Redibuja
     QMessageBox::information(this, "Éxito", "Asiento liberado y archivo JSON actualizado.");
+}
+
+// ==========================================================
+// MÓDULO BLOCKCHAIN Y SEGURIDAD (FASE 3)
+// ==========================================================
+
+void PanelAdmin::on_btnGenerarBloque_clicked() {
+    if (blockchain->getCantidadPendientes() == 0) {
+        auto resp = QMessageBox::question(this, "Generar Bloque", 
+            "No hay transacciones pendientes en la cola temporal.\n¿Desea generar un bloque de control o esperar transacciones de clientes?",
+            QMessageBox::Yes | QMessageBox::No);
+        if (resp != QMessageBox::Yes) return;
+    }
+
+    Bloque* nuevo = blockchain->generarNuevoBloque();
+    if (nuevo) {
+        QString info = QString("¡Bloque #%1 Minado y Persistido Exitosamente!\n\n"
+                               "Timestamp: %2\n"
+                               "Nonce: %3\n"
+                               "Transacciones incluidas: %4\n"
+                               "Root Merkle: %5\n"
+                               "Previous Hash: %6\n"
+                               "Hash: %7\n\n"
+                               "Se guardó en: blocks/block%1.json")
+                           .arg(nuevo->index)
+                           .arg(QString::fromStdString(nuevo->timestamp))
+                           .arg(nuevo->nonce)
+                           .arg(nuevo->cantidadTransacciones)
+                           .arg(QString::fromStdString(nuevo->rootMerkle))
+                           .arg(QString::fromStdString(nuevo->previousHash))
+                           .arg(QString::fromStdString(nuevo->hash));
+        QMessageBox::information(this, "Bloque Generado", info);
+        on_btnReporteBlockchain_clicked();
+    } else {
+        QMessageBox::critical(this, "Error", "No se pudo generar el bloque.");
+    }
+}
+
+void PanelAdmin::on_btnVentasTotales_clicked() {
+    int totalBoletos = 0;
+    double montoTotal = 0.0;
+    QString desglose = "";
+    blockchain->obtenerResumenVentas(totalBoletos, montoTotal, desglose);
+
+    QDialog dlg(this);
+    dlg.setWindowTitle("Ventas Totales Registradas en Blockchain");
+    dlg.resize(750, 480);
+    dlg.setStyleSheet("QDialog { background-color: #1E1E2F; }");
+    QVBoxLayout* layout = new QVBoxLayout(&dlg);
+
+    QLabel* lblHeader = new QLabel(QString("<b>Total Boletos Vendidos:</b> %1 &nbsp;&nbsp;|&nbsp;&nbsp; <b>Monto Total Recaudado:</b> Q%2")
+                                   .arg(totalBoletos).arg(montoTotal, 0, 'f', 2), &dlg);
+    lblHeader->setStyleSheet("font-size: 14px; color: #00F2C3; padding: 10px; background-color: #27293D; border: 1px solid #00F2C3; border-radius: 6px;");
+    layout->addWidget(lblHeader);
+
+    QTextEdit* txtDesglose = new QTextEdit(&dlg);
+    txtDesglose->setReadOnly(true);
+    txtDesglose->setText(desglose);
+    txtDesglose->setStyleSheet("font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; background-color: #27293D; color: #FFFFFF; border: 1px solid #1D8CF8; border-radius: 6px; padding: 12px; line-height: 1.4;");
+    layout->addWidget(txtDesglose);
+
+    QPushButton* btnCerrar = new QPushButton("Cerrar Resumen", &dlg);
+    btnCerrar->setStyleSheet("background-color: #1D8CF8; color: white; font-weight: bold; font-size: 12px; padding: 8px; border-radius: 4px;");
+    connect(btnCerrar, &QPushButton::clicked, &dlg, &QDialog::accept);
+    layout->addWidget(btnCerrar);
+
+    dlg.exec();
+}
+
+void PanelAdmin::on_btnReporteBlockchain_clicked() {
+    QString dot = blockchain->generarDotBlockchain();
+    QString rutaBase = QCoreApplication::applicationDirPath();
+    QString rutaDot = rutaBase + "/reporte_blockchain.dot";
+    QString rutaPng = rutaBase + "/reporte_blockchain.png";
+
+    QFile file(rutaDot);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::warning(this, "Error", "No se pudo crear el archivo DOT de la Blockchain.");
+        return;
+    }
+    QTextStream out(&file);
+    out << dot;
+    file.close();
+
+    QString comando = QString("dot -Tpng \"%1\" -o \"%2\"").arg(rutaDot).arg(rutaPng);
+    system(comando.toStdString().c_str());
+
+    mostrarVisorImagen(rutaPng);
+}
+
+void PanelAdmin::on_btnReporteMerkle_clicked() {
+    if (blockchain->getTotalBloques() == 0) {
+        QMessageBox::information(this, "Árbol de Merkle", "No hay bloques en la Blockchain para generar su Árbol de Merkle.");
+        return;
+    }
+
+    int maxIdx = blockchain->getTotalBloques() - 1;
+    Bloque* ult = blockchain->getUltimoBloque();
+    int defVal = ult ? ult->index : 0;
+
+    bool ok;
+    int idx = QInputDialog::getInt(this, "Árbol de Merkle", 
+                                   QString("Ingrese el índice del bloque a inspeccionar (0 a %1):").arg(maxIdx), 
+                                   defVal, 0, maxIdx, 1, &ok);
+    if (!ok) return;
+
+    QString dot = blockchain->generarDotMerkleBloque(idx);
+    QString rutaBase = QCoreApplication::applicationDirPath();
+    QString rutaDot = rutaBase + QString("/reporte_merkle_block%1.dot").arg(idx);
+    QString rutaPng = rutaBase + QString("/reporte_merkle_block%1.png").arg(idx);
+
+    QFile file(rutaDot);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::warning(this, "Error", "No se pudo crear el archivo DOT del Árbol de Merkle.");
+        return;
+    }
+    QTextStream out(&file);
+    out << dot;
+    file.close();
+
+    QString comando = QString("dot -Tpng \"%1\" -o \"%2\"").arg(rutaDot).arg(rutaPng);
+    system(comando.toStdString().c_str());
+
+    mostrarVisorImagen(rutaPng);
 }

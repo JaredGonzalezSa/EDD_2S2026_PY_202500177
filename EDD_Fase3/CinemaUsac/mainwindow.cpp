@@ -57,7 +57,8 @@ void MainWindow::cambiarVista(int rol, QString idCliente) {
             vistaAdmin->salaCine,
             vistaAdmin->listaPromos,       // Fase 1
             vistaAdmin->listaSolicitudes,  // Fase 1
-            vistaAdmin->grafoSedes         // Fase 3
+            vistaAdmin->grafoSedes,        // Fase 3
+            vistaAdmin->blockchain         // Fase 3
             );
         vistaCliente->setClienteLogueado(idCliente); // Le decimos quién entró
         vistaCliente->refrescarInterfaz();

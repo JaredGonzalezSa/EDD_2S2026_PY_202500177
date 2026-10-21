@@ -523,6 +523,58 @@
     <string>Reporte Reservas</string>
    </property>
   </widget>
+  <widget class="QPushButton" name="btnGenerarBloque">
+   <property name="geometry">
+    <rect>
+     <x>1070</x>
+     <y>720</y>
+     <width>141</width>
+     <height>41</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Generar Bloque</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnVentasTotales">
+   <property name="geometry">
+    <rect>
+     <x>620</x>
+     <y>720</y>
+     <width>141</width>
+     <height>41</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Ventas Totales</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnReporteBlockchain">
+   <property name="geometry">
+    <rect>
+     <x>770</x>
+     <y>720</y>
+     <width>141</width>
+     <height>41</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Reporte Blockchain</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnReporteMerkle">
+   <property name="geometry">
+    <rect>
+     <x>920</x>
+     <y>720</y>
+     <width>141</width>
+     <height>41</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Árbol de Merkle</string>
+   </property>
+  </widget>
  </widget>
  <resources/>
  <connections/>

@@ -14,6 +14,7 @@
 #include "Estructuras/arbolb.h"
 #include "Estructuras/tablahash.h"
 #include "Estructuras/grafosedes.h"
+#include "Estructuras/blockchain.h"
 #include "Modelos/gestorjson.h"
 
 namespace Ui { class PanelCliente; }
@@ -26,7 +27,7 @@ public:
     ~PanelCliente();
 
     // Recibe las estructuras de memoria
-    void setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, TablaHash* hash, MatrizDispersa* sala, ListaPromociones* promos, ListaSolicitudes* sol, GrafoSedes* grafo = nullptr);
+    void setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, TablaHash* hash, MatrizDispersa* sala, ListaPromociones* promos, ListaSolicitudes* sol, GrafoSedes* grafo = nullptr, Blockchain* bc = nullptr);
     void setClienteLogueado(QString id);
     void refrescarInterfaz();
 
@@ -53,6 +54,7 @@ private slots:
     void on_btnVerHistorial_clicked();
     void on_btnEditarPerfil_clicked();
     void on_btnSedesSimilares_clicked();
+    void on_btnComprobante_clicked();
 
 private:
     Ui::PanelCliente *ui;
@@ -65,6 +67,7 @@ private:
     ArbolB *arbolClientes;
     TablaHash *tablaReservas;
     GrafoSedes *grafoSedes;
+    Blockchain *blockchain;
 
     QString idClienteLogueado;
     Funcion funcionActiva;
