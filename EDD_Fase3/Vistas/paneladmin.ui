@@ -432,6 +432,58 @@
     <string>Cargar Matriz Función</string>
    </property>
   </widget>
+  <widget class="QPushButton" name="btnGestionSedes">
+   <property name="geometry">
+    <rect>
+     <x>670</x>
+     <y>350</y>
+     <width>130</width>
+     <height>40</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Gestionar Sedes</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnPeliculasPorSede">
+   <property name="geometry">
+    <rect>
+     <x>805</x>
+     <y>350</y>
+     <width>130</width>
+     <height>40</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Películas Sede</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnCaminoBFS">
+   <property name="geometry">
+    <rect>
+     <x>940</x>
+     <y>350</y>
+     <width>130</width>
+     <height>40</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Ruta BFS</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnRankingSedes">
+   <property name="geometry">
+    <rect>
+     <x>1075</x>
+     <y>350</y>
+     <width>135</width>
+     <height>40</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Ranking Sedes</string>
+   </property>
+  </widget>
   <widget class="QPushButton" name="btnReporteFunciones">
    <property name="geometry">
     <rect>

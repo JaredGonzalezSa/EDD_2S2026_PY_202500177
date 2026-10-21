@@ -85,6 +85,12 @@ private slots:
     void on_btnReporteGrafoSedes_clicked();
     void on_btnReporteListaAdyacencia_clicked();
     
+    // Funcionalidades Grafo Fase 3
+    void on_btnGestionSedes_clicked();
+    void on_btnPeliculasPorSede_clicked();
+    void on_btnCaminoBFS_clicked();
+    void on_btnRankingSedes_clicked();
+    
     // Mejoras de UX Admin
     void on_tablaCartelera_cellClicked(int row, int column);
     void on_btnBuscarPelicula_clicked();

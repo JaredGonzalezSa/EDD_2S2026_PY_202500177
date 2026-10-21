@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1212</width>
-    <height>703</height>
+    <height>747</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -267,6 +267,19 @@
    </property>
    <property name="text">
     <string>Ver Historial</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnSedesSimilares">
+   <property name="geometry">
+    <rect>
+     <x>910</x>
+     <y>550</y>
+     <width>151</width>
+     <height>51</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Sedes Similares</string>
    </property>
   </widget>
   <widget class="QPushButton" name="btnEditarPerfil">

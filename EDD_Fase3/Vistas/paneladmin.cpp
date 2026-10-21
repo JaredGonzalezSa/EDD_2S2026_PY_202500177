@@ -453,10 +453,15 @@ void PanelAdmin::on_btnEliminarPelicula_clicked() {
         // 2. Eliminar la película del Árbol BST
         arbolCartelera->eliminar(cod.toStdString()); 
         actualizarTabla(); 
+
+        // Recalcular relaciones del Grafo de Sedes
+        if (grafoSedes != nullptr) {
+            grafoSedes->recalcularAristas(arbolFunciones);
+        }
         
         // PERSISTENCIA
         QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
-        GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones);
+        GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones, grafoSedes);
         
         QMessageBox::information(this, "Éxito", "Película eliminada correctamente.\nSe eliminaron " + QString::number(funcionesAEliminar.size()) + " funciones asociadas.");
     }
@@ -1005,6 +1010,254 @@ void PanelAdmin::on_btnReporteListaAdyacencia_clicked() {
 }
 
 // ==========================================================
+// FUNCIONALIDADES EXCLUSIVAS DEL GRAFO (ADMINISTRADOR)
+// ==========================================================
+void PanelAdmin::on_btnGestionSedes_clicked() {
+    QStringList opciones = {
+        "1. Registrar Nueva Sede",
+        "2. Editar Sede",
+        "3. Eliminar Sede",
+        "4. Listar Sedes Registradas"
+    };
+
+    bool ok;
+    QString accion = QInputDialog::getItem(this, "Gestión de Sedes (Grafo)", 
+                                           "Seleccione una acción:", opciones, 0, false, &ok);
+    if (!ok || accion.isEmpty()) return;
+
+    if (accion.startsWith("1.")) {
+        // REGISTRAR SEDE
+        QString cod = QInputDialog::getText(this, "Nueva Sede", "Código de Sede (Ej: S004):");
+        if (cod.trimmed().isEmpty()) return;
+        cod = cod.trimmed();
+
+        if (grafoSedes->existeSede(cod.toStdString())) {
+            QMessageBox::warning(this, "Error", "El código de sede ya existe en el sistema.");
+            return;
+        }
+
+        QString nom = QInputDialog::getText(this, "Nueva Sede", "Nombre de la Sede (Ej: CinemaUSAC Roosevelt):");
+        if (nom.trimmed().isEmpty()) return;
+
+        QString dir = QInputDialog::getText(this, "Nueva Sede", "Dirección:");
+        int salas = QInputDialog::getInt(this, "Nueva Sede", "Cantidad de Salas:", 5, 1, 50);
+        QString tel = QInputDialog::getText(this, "Nueva Sede", "Teléfono (Ej: 2233-4455):");
+
+        Sede nuevaSede(cod.toStdString(), nom.toStdString(), dir.toStdString(), salas, tel.toStdString());
+        if (grafoSedes->insertarSede(nuevaSede)) {
+            // PERSISTENCIA
+            QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
+            GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones, grafoSedes);
+            QMessageBox::information(this, "Éxito", "Sede " + cod + " registrada como nuevo vértice en el Grafo.");
+        }
+    } 
+    else if (accion.startsWith("2.")) {
+        // EDITAR SEDE
+        QList<Sede> lista;
+        grafoSedes->obtenerTodasLasSedes(lista);
+        if (lista.isEmpty()) {
+            QMessageBox::warning(this, "Atención", "No hay sedes registradas.");
+            return;
+        }
+
+        QStringList opcionesSedes;
+        for (const auto& s : lista) {
+            opcionesSedes.append(QString::fromStdString(s.codigo) + " - " + QString::fromStdString(s.nombre));
+        }
+
+        bool okSel;
+        QString sel = QInputDialog::getItem(this, "Editar Sede", "Seleccione la Sede a modificar:", opcionesSedes, 0, false, &okSel);
+        if (!okSel || sel.isEmpty()) return;
+
+        QString cod = sel.split(" - ").first();
+        NodoSede* nodoS = grafoSedes->buscarSede(cod.toStdString());
+        if (nodoS == nullptr) return;
+
+        QString nuevoNom = QInputDialog::getText(this, "Editar Sede", "Nuevo Nombre:", QLineEdit::Normal, QString::fromStdString(nodoS->sede.nombre));
+        QString nuevaDir = QInputDialog::getText(this, "Editar Sede", "Nueva Dirección:", QLineEdit::Normal, QString::fromStdString(nodoS->sede.direccion));
+        int nuevasSalas = QInputDialog::getInt(this, "Editar Sede", "Nueva Cantidad de Salas:", nodoS->sede.cantidad_salas, 1, 50);
+        QString nuevoTel = QInputDialog::getText(this, "Editar Sede", "Nuevo Teléfono:", QLineEdit::Normal, QString::fromStdString(nodoS->sede.telefono));
+
+        if (!nuevoNom.isEmpty()) nodoS->sede.nombre = nuevoNom.toStdString();
+        if (!nuevaDir.isEmpty()) nodoS->sede.direccion = nuevaDir.toStdString();
+        nodoS->sede.cantidad_salas = nuevasSalas;
+        if (!nuevoTel.isEmpty()) nodoS->sede.telefono = nuevoTel.toStdString();
+
+        // PERSISTENCIA
+        QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
+        GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones, grafoSedes);
+        QMessageBox::information(this, "Éxito", "Sede " + cod + " actualizada correctamente.");
+    }
+    else if (accion.startsWith("3.")) {
+        // ELIMINAR SEDE
+        QList<Sede> lista;
+        grafoSedes->obtenerTodasLasSedes(lista);
+        if (lista.isEmpty()) {
+            QMessageBox::warning(this, "Atención", "No hay sedes registradas.");
+            return;
+        }
+
+        QStringList opcionesSedes;
+        for (const auto& s : lista) {
+            opcionesSedes.append(QString::fromStdString(s.codigo) + " - " + QString::fromStdString(s.nombre));
+        }
+
+        bool okSel;
+        QString sel = QInputDialog::getItem(this, "Eliminar Sede", "Seleccione la Sede a eliminar:", opcionesSedes, 0, false, &okSel);
+        if (!okSel || sel.isEmpty()) return;
+
+        QString cod = sel.split(" - ").first();
+
+        QMessageBox::StandardButton resp = QMessageBox::question(this, "Confirmar Eliminación", 
+            "¿Seguro que desea eliminar la sede " + cod + "?\nSe eliminarán sus aristas y funciones programadas asociadas en cascada.",
+            QMessageBox::Yes | QMessageBox::No);
+
+        if (resp == QMessageBox::Yes) {
+            // Eliminar funciones asociadas en el AVL
+            QList<Funcion> funcs;
+            arbolFunciones->obtenerFuncionesPorSede(cod.toStdString(), funcs);
+            for (const auto& f : funcs) {
+                QString rutaMatriz = QCoreApplication::applicationDirPath() + "/" + QString::fromStdString(f.archivo_asientos);
+                QFile::remove(rutaMatriz);
+                arbolFunciones->eliminar(f.codigo_funcion);
+            }
+
+            // Eliminar la sede del grafo (elimina aristas incidentes)
+            grafoSedes->eliminarSede(cod.toStdString());
+            grafoSedes->recalcularAristas(arbolFunciones);
+
+            // PERSISTENCIA
+            QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
+            GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones, grafoSedes);
+            QMessageBox::information(this, "Éxito", "Sede " + cod + " eliminada del grafo con sus funciones en cascada.");
+        }
+    }
+    else if (accion.startsWith("4.")) {
+        // LISTAR SEDES
+        QList<Sede> lista;
+        grafoSedes->obtenerTodasLasSedes(lista);
+        if (lista.isEmpty()) {
+            QMessageBox::information(this, "Sedes", "No hay sedes registradas en el grafo.");
+            return;
+        }
+
+        QString info = "=== SEDES REGISTRADAS (VÉRTICES DEL GRAFO) ===\n\n";
+        for (const auto& s : lista) {
+            info += "• Código: " + QString::fromStdString(s.codigo) + "\n";
+            info += "  Nombre: " + QString::fromStdString(s.nombre) + "\n";
+            info += "  Dirección: " + QString::fromStdString(s.direccion) + "\n";
+            info += "  Salas: " + QString::number(s.cantidad_salas) + " | Tel: " + QString::fromStdString(s.telefono) + "\n";
+            
+            // Aristas
+            NodoSede* ns = grafoSedes->buscarSede(s.codigo);
+            if (ns != nullptr && ns->listaAristas != nullptr) {
+                info += "  Conexiones (películas compartidas): ";
+                NodoArista* ar = ns->listaAristas;
+                while (ar != nullptr) {
+                    info += QString::fromStdString(ar->codigoDestino) + "(" + QString::number(ar->peso) + ") ";
+                    ar = ar->siguiente;
+                }
+                info += "\n";
+            } else {
+                info += "  Conexiones: (Sin aristas activas)\n";
+            }
+            info += "----------------------------------------\n";
+        }
+        QMessageBox::information(this, "Listado de Sedes", info);
+    }
+}
+
+void PanelAdmin::on_btnPeliculasPorSede_clicked() {
+    QList<Sede> lista;
+    grafoSedes->obtenerTodasLasSedes(lista);
+    if (lista.isEmpty()) {
+        QMessageBox::warning(this, "Atención", "No hay sedes registradas.");
+        return;
+    }
+
+    QStringList opcionesSedes;
+    for (const auto& s : lista) {
+        opcionesSedes.append(QString::fromStdString(s.codigo) + " - " + QString::fromStdString(s.nombre));
+    }
+
+    bool ok;
+    QString sel = QInputDialog::getItem(this, "Películas por Sede", "Seleccione la Sede a consultar:", opcionesSedes, 0, false, &ok);
+    if (!ok || sel.isEmpty()) return;
+
+    QString codSede = sel.split(" - ").first();
+    QList<Funcion> funcs;
+    arbolFunciones->obtenerFuncionesPorSede(codSede.toStdString(), funcs);
+
+    if (funcs.isEmpty()) {
+        QMessageBox::information(this, "Películas en Sede", "La sede " + codSede + " no tiene funciones programadas.");
+        return;
+    }
+
+    QString info = "Películas y Funciones en " + sel + ":\n\n";
+    for (const auto& f : funcs) {
+        NodoBST* nodoP = arbolCartelera->buscar(f.pelicula);
+        QString titulo = nodoP ? QString::fromStdString(nodoP->pelicula.titulo) : "Desconocido";
+        QString gen = nodoP ? QString::fromStdString(nodoP->pelicula.genero) : "-";
+
+        info += "• [" + QString::fromStdString(f.pelicula) + "] " + titulo + " (" + gen + ")\n";
+        info += "   Función: " + QString::fromStdString(f.codigo_funcion) + " | Sala: " + QString::fromStdString(f.sala) + "\n";
+        info += "   Horario: " + QString::fromStdString(f.horario) + " | Fecha: " + QString::fromStdString(f.fecha) + "\n";
+        info += "----------------------------------------\n";
+    }
+
+    QMessageBox::information(this, "Cartelera de la Sede", info);
+}
+
+void PanelAdmin::on_btnCaminoBFS_clicked() {
+    QList<Sede> lista;
+    grafoSedes->obtenerTodasLasSedes(lista);
+    if (lista.size() < 2) {
+        QMessageBox::warning(this, "Atención", "Se requieren al menos 2 sedes para buscar caminos BFS.");
+        return;
+    }
+
+    QStringList opcionesSedes;
+    for (const auto& s : lista) {
+        opcionesSedes.append(QString::fromStdString(s.codigo) + " - " + QString::fromStdString(s.nombre));
+    }
+
+    bool ok1, ok2;
+    QString selOrigen = QInputDialog::getItem(this, "Camino Más Corto (BFS)", "Seleccione Sede de Origen:", opcionesSedes, 0, false, &ok1);
+    if (!ok1 || selOrigen.isEmpty()) return;
+
+    QString selDestino = QInputDialog::getItem(this, "Camino Más Corto (BFS)", "Seleccione Sede de Destino:", opcionesSedes, 0, false, &ok2);
+    if (!ok2 || selDestino.isEmpty()) return;
+
+    QString codOrigen = selOrigen.split(" - ").first();
+    QString codDestino = selDestino.split(" - ").first();
+
+    int saltos = 0;
+    string resultado = grafoSedes->buscarCaminoMasCortoBFS(codOrigen.toStdString(), codDestino.toStdString(), saltos);
+
+    QString mensaje = "=== BÚSQUEDA BFS DE CAMINO MÍNIMO (MENOR NÚMERO DE SALTOS) ===\n\n";
+    mensaje += "Origen:  " + selOrigen + "\n";
+    mensaje += "Destino: " + selDestino + "\n\n";
+    mensaje += "Ruta calculada:\n" + QString::fromStdString(resultado);
+
+    QMessageBox::information(this, "Resultado BFS", mensaje);
+}
+
+void PanelAdmin::on_btnRankingSedes_clicked() {
+    QStringList ranking = grafoSedes->obtenerRankingAristas();
+    if (ranking.isEmpty()) {
+        QMessageBox::information(this, "Ranking de Sedes", "No hay aristas registradas en el grafo (ninguna sede comparte películas actualmente).");
+        return;
+    }
+
+    QString info = "=== RANKING DE RELACIÓN ENTRE SEDES (MAYOR A MENOR AFINIDAD) ===\n\n";
+    for (int i = 0; i < ranking.size(); i++) {
+        info += QString::number(i + 1) + ". " + ranking[i] + "\n\n";
+    }
+
+    QMessageBox::information(this, "Ranking de Aristas del Grafo", info);
+}
+
+// ==========================================================
 // VISOR DE IMÁGENES INTEGRADO (CUMPLE RÚBRICA)
 // ==========================================================
 void PanelAdmin::mostrarVisorImagen(QString rutaImagen) {
@@ -1150,6 +1403,11 @@ void PanelAdmin::on_btnVerReservasCliente_clicked() {
 // ==========================================================
 
 void PanelAdmin::on_btnAgregarFuncion_clicked() {
+    if (grafoSedes == nullptr || grafoSedes->getCantidadSedes() == 0) {
+        QMessageBox::warning(this, "Atención", "No hay sedes registradas en el sistema. Registre una sede primero para asignarle funciones.");
+        return;
+    }
+
     QString cod = QInputDialog::getText(this, "Nueva Función", "Código de Función (Ej: F005):");
     if(cod.isEmpty()) return;
 
@@ -1168,6 +1426,21 @@ void PanelAdmin::on_btnAgregarFuncion_clicked() {
         return;
     }
 
+    // Seleccionar Sede (Crear Conexión Fase 3)
+    QList<Sede> listaSedes;
+    grafoSedes->obtenerTodasLasSedes(listaSedes);
+    QStringList opcionesSedes;
+    for (const auto& s : listaSedes) {
+        opcionesSedes.append(QString::fromStdString(s.codigo) + " - " + QString::fromStdString(s.nombre));
+    }
+    bool okSede;
+    QString sedeSel = QInputDialog::getItem(this, "Asignar Sede", "Seleccione la Sede para la función (Crear Conexión):", opcionesSedes, 0, false, &okSede);
+    if (!okSede || sedeSel.isEmpty()) return;
+    QString codSede = sedeSel.split(" - ").first();
+
+    QString fecha = QInputDialog::getText(this, "Nueva Función", "Fecha de Función (YYYY-MM-DD):", QLineEdit::Normal, QDate::currentDate().toString("yyyy-MM-dd"));
+    if (fecha.trimmed().isEmpty()) return;
+
     QString horario = QInputDialog::getText(this, "Nueva Función", "Horario (HH:MM):");
     // EXCEPCIÓN 3: Formato de hora básico
     if(horario.length() != 5 || !horario.contains(":")) {
@@ -1179,18 +1452,21 @@ void PanelAdmin::on_btnAgregarFuncion_clicked() {
     int filas = QInputDialog::getInt(this, "Nueva Función", "Filas (Max 50):", 10, 1, 50);
     int columnas = QInputDialog::getInt(this, "Nueva Función", "Columnas (Max 50):", 10, 1, 50);
 
-    Funcion nuevaFunc(cod.toStdString(), peli.toStdString(), horario.toStdString(), sala.toStdString(), filas, columnas);
+    Funcion nuevaFunc(cod.toStdString(), peli.toStdString(), horario.toStdString(), sala.toStdString(), filas, columnas, codSede.toStdString(), fecha.toStdString());
     arbolFunciones->insertar(nuevaFunc);
 
     MatrizDispersa matrizVacia;
     matrizVacia.crearFuncion(filas, columnas);
     GestorJSON::persistirMatrizFuncion(nuevaFunc, &matrizVacia);
     
+    // Recalcular conexiones del grafo de sedes
+    grafoSedes->recalcularAristas(arbolFunciones);
+
     // PERSISTENCIA
     QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
-    GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones);
+    GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones, grafoSedes);
 
-    QMessageBox::information(this, "Éxito", "Función agregada y guardada en peliculas.json.");
+    QMessageBox::information(this, "Éxito", "Función asignada a la sede " + codSede + ".\nConexiones y ponderaciones del Grafo recalculadas exitosamente.");
 }
 
 void PanelAdmin::on_btnEditarFuncion_clicked() {
@@ -1206,15 +1482,37 @@ void PanelAdmin::on_btnEditarFuncion_clicked() {
     // Pedimos los nuevos datos
     QString nuevoHorario = QInputDialog::getText(this, "Editar Función", "Nuevo Horario:", QLineEdit::Normal, QString::fromStdString(nodo->funcion.horario));
     QString nuevaSala = QInputDialog::getText(this, "Editar Función", "Nueva Sala:", QLineEdit::Normal, QString::fromStdString(nodo->funcion.sala));
+    QString nuevaFecha = QInputDialog::getText(this, "Editar Función", "Nueva Fecha (YYYY-MM-DD):", QLineEdit::Normal, QString::fromStdString(nodo->funcion.fecha));
 
     if (!nuevoHorario.isEmpty()) nodo->funcion.horario = nuevoHorario.toStdString();
     if (!nuevaSala.isEmpty()) nodo->funcion.sala = nuevaSala.toStdString();
+    if (!nuevaFecha.isEmpty()) nodo->funcion.fecha = nuevaFecha.toStdString();
+
+    QMessageBox::StandardButton cambiarSede = QMessageBox::question(this, "Cambiar Sede", 
+        "Sede actual: " + QString::fromStdString(nodo->funcion.sede) + "\n¿Desea cambiar la sede asignada a esta función?",
+        QMessageBox::Yes | QMessageBox::No);
+    if (cambiarSede == QMessageBox::Yes) {
+        QList<Sede> listaSedes;
+        grafoSedes->obtenerTodasLasSedes(listaSedes);
+        QStringList opcionesSedes;
+        for (const auto& s : listaSedes) {
+            opcionesSedes.append(QString::fromStdString(s.codigo) + " - " + QString::fromStdString(s.nombre));
+        }
+        bool okS;
+        QString sedeSel = QInputDialog::getItem(this, "Asignar Sede", "Seleccione la nueva Sede:", opcionesSedes, 0, false, &okS);
+        if (okS && !sedeSel.isEmpty()) {
+            nodo->funcion.sede = sedeSel.split(" - ").first().toStdString();
+        }
+    }
+
+    // Recalcular conexiones
+    grafoSedes->recalcularAristas(arbolFunciones);
 
     // PERSISTENCIA
     QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
-    GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones);
+    GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones, grafoSedes);
 
-    QMessageBox::information(this, "Éxito", "Función modificada correctamente.");
+    QMessageBox::information(this, "Éxito", "Función modificada correctamente y grafo actualizado.");
 }
 
 void PanelAdmin::on_btnEliminarFuncion_clicked() {
@@ -1239,14 +1537,17 @@ void PanelAdmin::on_btnEliminarFuncion_clicked() {
             archivo.remove();
         }
 
-        // 2. Eliminar del Árbol AVL (Activando tu nuevo algoritmo de auto-balanceo)
+        // 2. Eliminar del Árbol AVL
         arbolFunciones->eliminar(cod.toStdString());
         
+        // 3. Recalcular aristas del grafo
+        grafoSedes->recalcularAristas(arbolFunciones);
+
         // PERSISTENCIA
         QString rutaBase = QCoreApplication::applicationDirPath() + "/peliculas.json";
-        GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones);
+        GestorJSON::persistirPeliculasYFunciones(rutaBase, arbolCartelera, arbolFunciones, grafoSedes);
 
-        QMessageBox::information(this, "Éxito", "Función y archivo eliminados.");
+        QMessageBox::information(this, "Éxito", "Función y archivo eliminados. Conexiones del grafo recalculadas.");
     }
 }
 // ==========================================================

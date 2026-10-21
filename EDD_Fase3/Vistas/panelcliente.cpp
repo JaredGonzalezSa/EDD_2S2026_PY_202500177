@@ -35,7 +35,7 @@ PanelCliente::~PanelCliente() {
     delete ui;
 }
 
-void PanelCliente::setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, TablaHash* hash, MatrizDispersa* sala, ListaPromociones* promos, ListaSolicitudes* sol) {
+void PanelCliente::setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, TablaHash* hash, MatrizDispersa* sala, ListaPromociones* promos, ListaSolicitudes* sol, GrafoSedes* grafo) {
     this->arbolCartelera = bst;
     this->arbolFunciones = avl;
     this->arbolClientes = b;
@@ -43,6 +43,7 @@ void PanelCliente::setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, Tabla
     this->salaCine = sala;
     this->listaPromos = promos;
     this->listaSolicitudes = sol;
+    this->grafoSedes = grafo;
 }
 
 void PanelCliente::setClienteLogueado(QString id) {
@@ -187,28 +188,126 @@ void PanelCliente::on_tablaCarteleraCliente_cellClicked(int row, int column) {
     QString codPelicula = ui->tablaCarteleraCliente->item(row, 0)->text();
     QString tituloPelicula = ui->tablaCarteleraCliente->item(row, 1)->text();
     
-    QStringList funcionesDisp;
-    arbolFunciones->obtenerFuncionesPorPelicula(codPelicula.toStdString(), funcionesDisp);
+    // 1. Ver sedes donde está disponible la película (Grafo Fase 3)
+    QStringList sedesPeli;
+    arbolFunciones->obtenerSedesPorPelicula(codPelicula.toStdString(), sedesPeli);
     
-    if (funcionesDisp.isEmpty()) {
-        QMessageBox::information(this, "Funciones", "No hay funciones disponibles para esta película.");
+    if (sedesPeli.isEmpty()) {
+        // Fallback si alguna función no tiene sede
+        QStringList funcionesDisp;
+        arbolFunciones->obtenerFuncionesPorPelicula(codPelicula.toStdString(), funcionesDisp);
+        
+        if (funcionesDisp.isEmpty()) {
+            QMessageBox::information(this, "Funciones", "No hay funciones disponibles para esta película.");
+            return;
+        }
+        
+        bool ok;
+        QString seleccion = QInputDialog::getItem(this, "Seleccionar Función", 
+                                                  "Funciones para: " + tituloPelicula, 
+                                                  funcionesDisp, 0, false, &ok);
+        if (ok && !seleccion.isEmpty()) {
+            QString codFuncion = seleccion.split(" - ").first();
+            NodoAVL* nodoF = arbolFunciones->buscar(codFuncion.toStdString());
+            if (nodoF != nullptr) {
+                funcionActiva = nodoF->funcion;
+                GestorJSON::cargarMatrizFuncion(funcionActiva, salaCine);
+                dibujarMatrizCliente();
+                QMessageBox::information(this, "Matriz Cargada", "Se ha cargado la sala para la función seleccionada.\nAhora puede hacer clic en 'Reservar Asiento' para elegir su lugar.");
+            }
+        }
         return;
     }
-    
-    bool ok;
-    QString seleccion = QInputDialog::getItem(this, "Seleccionar Función", 
-                                              "Funciones para: " + tituloPelicula, 
-                                              funcionesDisp, 0, false, &ok);
-    if (ok && !seleccion.isEmpty()) {
-        QString codFuncion = seleccion.split(" - ").first();
-        NodoAVL* nodoF = arbolFunciones->buscar(codFuncion.toStdString());
-        if (nodoF != nullptr) {
-            funcionActiva = nodoF->funcion;
-            GestorJSON::cargarMatrizFuncion(funcionActiva, salaCine);
-            dibujarMatrizCliente();
-            QMessageBox::information(this, "Matriz Cargada", "Se ha cargado la sala para la función seleccionada.\nAhora puede hacer clic en 'Reservar Asiento' para elegir su lugar.");
-        }
+
+    // 2. El cliente selecciona en qué sede desea ver la película
+    QStringList opcionesSedes;
+    for (const QString& codS : sedesPeli) {
+        NodoSede* ns = (grafoSedes != nullptr) ? grafoSedes->buscarSede(codS.toStdString()) : nullptr;
+        QString nomSede = ns ? QString::fromStdString(ns->sede.nombre) : "";
+        QString dirSede = ns ? QString::fromStdString(ns->sede.direccion) : "";
+        opcionesSedes.append(codS + " - " + nomSede + " (" + dirSede + ")");
     }
+
+    bool okSede;
+    QString sedeElegida = QInputDialog::getItem(this, "Sedes Disponibles", 
+                                                "Sedes donde se proyecta '" + tituloPelicula + "':", 
+                                                opcionesSedes, 0, false, &okSede);
+    if (!okSede || sedeElegida.isEmpty()) return;
+
+    QString codSede = sedeElegida.split(" - ").first();
+
+    // 3. Filtrar funciones de esa película en la sede seleccionada
+    QList<Funcion> funcsEnSede;
+    arbolFunciones->obtenerFuncionesPorPeliculaYSede(codPelicula.toStdString(), codSede.toStdString(), funcsEnSede);
+
+    if (funcsEnSede.isEmpty()) {
+        QMessageBox::information(this, "Funciones", "No se encontraron funciones para esta película en la sede seleccionada.");
+        return;
+    }
+
+    QStringList opcionesFunciones;
+    for (const auto& f : funcsEnSede) {
+        opcionesFunciones.append(QString::fromStdString(f.codigo_funcion) + " | Sala: " + 
+                                QString::fromStdString(f.sala) + " | Horario: " + 
+                                QString::fromStdString(f.horario) + " | Fecha: " + 
+                                QString::fromStdString(f.fecha));
+    }
+
+    bool okFunc;
+    QString funcElegida = QInputDialog::getItem(this, "Seleccionar Función", 
+                                                "Funciones en " + codSede + " para " + tituloPelicula + ":", 
+                                                opcionesFunciones, 0, false, &okFunc);
+    if (!okFunc || funcElegida.isEmpty()) return;
+
+    QString codFuncion = funcElegida.split(" | ").first().trimmed();
+    NodoAVL* nodoF = arbolFunciones->buscar(codFuncion.toStdString());
+    if (nodoF != nullptr) {
+        funcionActiva = nodoF->funcion;
+        GestorJSON::cargarMatrizFuncion(funcionActiva, salaCine);
+        dibujarMatrizCliente();
+        QMessageBox::information(this, "Matriz Cargada", "Se ha cargado la sala para " + tituloPelicula + 
+                                                         " en sede " + codSede + ".\nAhora puede seleccionar su butaca en el mapa.");
+    }
+}
+
+void PanelCliente::on_btnSedesSimilares_clicked() {
+    if (grafoSedes == nullptr || grafoSedes->getCantidadSedes() == 0) {
+        QMessageBox::information(this, "Sedes Similares", "No hay sedes registradas en el sistema.");
+        return;
+    }
+
+    QString codSedeActual = "";
+    if (!funcionActiva.sede.empty()) {
+        codSedeActual = QString::fromStdString(funcionActiva.sede);
+    } else {
+        // Pedir al usuario que elija qué sede consultar
+        QList<Sede> todas;
+        grafoSedes->obtenerTodasLasSedes(todas);
+        QStringList opciones;
+        for (const auto& s : todas) {
+            opciones.append(QString::fromStdString(s.codigo) + " - " + QString::fromStdString(s.nombre));
+        }
+        bool ok;
+        QString sel = QInputDialog::getItem(this, "Sedes Similares", "Seleccione su sede de preferencia para ver recomendaciones de afinidad:", opciones, 0, false, &ok);
+        if (!ok || sel.isEmpty()) return;
+        codSedeActual = sel.split(" - ").first();
+    }
+
+    QStringList similares = grafoSedes->obtenerSedesSimilares(codSedeActual.toStdString());
+    if (similares.isEmpty()) {
+        QMessageBox::information(this, "Sedes Similares", "La sede " + codSedeActual + " no comparte catálogo de películas con ninguna otra sede actualmente.");
+        return;
+    }
+
+    NodoSede* ns = grafoSedes->buscarSede(codSedeActual.toStdString());
+    QString nomSede = ns ? QString::fromStdString(ns->sede.nombre) : codSedeActual;
+
+    QString info = "Sedes con mayor afinidad de cartelera respecto a " + codSedeActual + " (" + nomSede + "):\n\n";
+    for (int i = 0; i < similares.size(); i++) {
+        info += QString::number(i + 1) + ". " + similares[i] + "\n";
+    }
+
+    QMessageBox::information(this, "Recomendaciones por Afinidad", info);
 }
 
 void PanelCliente::on_btnReservarAsiento_clicked() {

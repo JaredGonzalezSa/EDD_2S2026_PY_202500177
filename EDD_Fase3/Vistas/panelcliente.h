@@ -13,6 +13,7 @@
 #include "Estructuras/arbolavl.h"
 #include "Estructuras/arbolb.h"
 #include "Estructuras/tablahash.h"
+#include "Estructuras/grafosedes.h"
 #include "Modelos/gestorjson.h"
 
 namespace Ui { class PanelCliente; }
@@ -24,8 +25,8 @@ public:
     explicit PanelCliente(QWidget *parent = nullptr);
     ~PanelCliente();
 
-    // Recibe las 7 estructuras de memoria
-    void setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, TablaHash* hash, MatrizDispersa* sala, ListaPromociones* promos, ListaSolicitudes* sol);
+    // Recibe las estructuras de memoria
+    void setEstructuras(ArbolBST* bst, ArbolAVL* avl, ArbolB* b, TablaHash* hash, MatrizDispersa* sala, ListaPromociones* promos, ListaSolicitudes* sol, GrafoSedes* grafo = nullptr);
     void setClienteLogueado(QString id);
     void refrescarInterfaz();
 
@@ -48,9 +49,10 @@ private slots:
     void on_btnCrearSolicitud_clicked();
     void on_btnConsultarSolicitud_clicked();
 
-    // Nuevos Fase 2
+    // Nuevos Fase 2 y 3
     void on_btnVerHistorial_clicked();
     void on_btnEditarPerfil_clicked();
+    void on_btnSedesSimilares_clicked();
 
 private:
     Ui::PanelCliente *ui;
@@ -62,6 +64,7 @@ private:
     ArbolAVL *arbolFunciones;
     ArbolB *arbolClientes;
     TablaHash *tablaReservas;
+    GrafoSedes *grafoSedes;
 
     QString idClienteLogueado;
     Funcion funcionActiva;
