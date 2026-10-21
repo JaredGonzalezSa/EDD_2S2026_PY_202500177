@@ -99,9 +99,17 @@ private slots:
     void on_btnReporteBlockchain_clicked();
     void on_btnReporteMerkle_clicked();
     
+    // Persistencia LZW (.edd) Fase 3
+    void on_btnPersistirLZW_clicked();
+    void on_btnCargarLZW_clicked();
+    
     // Mejoras de UX Admin
     void on_tablaCartelera_cellClicked(int row, int column);
     void on_btnBuscarPelicula_clicked();
+
+public:
+    bool guardarPersistenciaLZW();
+    bool cargarPersistenciaLZW();
 
 private:
     Ui::PanelAdmin *ui;

@@ -35,7 +35,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     // 5. Configuraciones iniciales de la ventana
     enrutador->setCurrentIndex(0); // Mostrar siempre el login al iniciar
-    setFixedSize(1220, 770);; // Tamaño generoso y profesional
+    setFixedSize(1220, 780);; // Tamaño generoso y profesional
     setWindowTitle("CinemaUsac - Sistema de Gestion Institucional");
 }
 
@@ -74,4 +74,11 @@ void MainWindow::cerrarSesion() {
     vistaLogin->findChild<QLineEdit*>("txtPassword")->clear();
 
     enrutador->setCurrentIndex(0); // Volvemos al índice 0 (PanelLogin)
+}
+
+void MainWindow::closeEvent(QCloseEvent *event) {
+    if (vistaAdmin != nullptr) {
+        vistaAdmin->guardarPersistenciaLZW();
+    }
+    QMainWindow::closeEvent(event);
 }

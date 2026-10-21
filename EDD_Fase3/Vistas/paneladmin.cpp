@@ -14,6 +14,8 @@
 #include <QLabel>
 #include <QPixmap>
 #include <QTextEdit>
+#include "../Modelos/gestorpersistenciaedd.h"
+#include "../Estructuras/compresorlzw.h"
 
 PanelAdmin::PanelAdmin(QWidget *parent) :
     QWidget(parent),
@@ -38,6 +40,19 @@ PanelAdmin::PanelAdmin(QWidget *parent) :
     blockchain = new Blockchain();
     blockchain->cargarYAuditarDesdeDisco();
     blockchain->reconstruirTablaHash(tablaReservas);
+
+    // ---> Carga automática de Clientes y Reservas si existen <---
+    QString rutaClientes = QCoreApplication::applicationDirPath() + "/clientes.json";
+    if (QFile::exists(rutaClientes)) {
+        GestorJSON::cargarClientesYReservas(rutaClientes, arbolClientes, tablaReservas);
+    }
+
+    // ---> Carga automática de Persistencia LZW (.edd) si existen en el directorio <---
+    QString appDir = QCoreApplication::applicationDirPath();
+    if (GestorPersistenciaEDD::existenArchivosEDD(appDir)) {
+        QString repLZW;
+        GestorPersistenciaEDD::cargarEstadoCompleto(appDir, grafoSedes, arbolCartelera, arbolFunciones, repLZW);
+    }
 
 
     // Configuracion estetica de la tabla de la sala (Mapa de Asientos)
@@ -472,6 +487,7 @@ void PanelAdmin::on_btnEliminarPelicula_clicked() {
     }
 }
 void PanelAdmin::on_btnCerrarSesion_clicked() {
+    guardarPersistenciaLZW();
     emit salirAlLogin(); // Dispara la señal
 }
 
@@ -1771,4 +1787,66 @@ void PanelAdmin::on_btnReporteMerkle_clicked() {
     system(comando.toStdString().c_str());
 
     mostrarVisorImagen(rutaPng);
+}
+
+// ==========================================================
+// PERSISTENCIA COMPRIMIDA LZW (.edd) - FASE 3
+// ==========================================================
+bool PanelAdmin::guardarPersistenciaLZW() {
+    QString appDir = QCoreApplication::applicationDirPath();
+    
+    // 1. Persistir clientes y reservas en clientes.json
+    QString rutaClientes = appDir + "/clientes.json";
+    GestorJSON::persistirClientesYReservas(rutaClientes, arbolClientes, tablaReservas);
+
+    // 2. Persistir sedes, peliculas y funciones comprimidos en .edd (LZW)
+    QString rep;
+    return GestorPersistenciaEDD::guardarEstadoCompleto(appDir, grafoSedes, arbolCartelera, arbolFunciones, rep);
+}
+
+bool PanelAdmin::cargarPersistenciaLZW() {
+    QString appDir = QCoreApplication::applicationDirPath();
+    QString rep;
+    bool ok = GestorPersistenciaEDD::cargarEstadoCompleto(appDir, grafoSedes, arbolCartelera, arbolFunciones, rep);
+    if (ok) {
+        refrescarInterfaz();
+    }
+    return ok;
+}
+
+void PanelAdmin::on_btnPersistirLZW_clicked() {
+    QString appDir = QCoreApplication::applicationDirPath();
+    QString rep;
+    bool ok = GestorPersistenciaEDD::guardarEstadoCompleto(appDir, grafoSedes, arbolCartelera, arbolFunciones, rep);
+
+    QDialog dlg(this);
+    dlg.setWindowTitle("Persistencia LZW - Archivos .edd");
+    dlg.resize(580, 360);
+    dlg.setStyleSheet("QDialog { background-color: #1E1E2F; }");
+    QVBoxLayout* layout = new QVBoxLayout(&dlg);
+
+    QTextEdit* txt = new QTextEdit(&dlg);
+    txt->setReadOnly(true);
+    txt->setText(rep);
+    txt->setStyleSheet("font-family: 'Consolas', monospace; font-size: 12px; background-color: #27293D; color: #00F2C3; border: 1px solid #00F2C3; border-radius: 6px; padding: 12px; line-height: 1.4;");
+    layout->addWidget(txt);
+
+    QPushButton* btnCerrar = new QPushButton("Cerrar", &dlg);
+    btnCerrar->setStyleSheet("background-color: #00F2C3; color: #1E1E2F; font-weight: bold; font-size: 12px; padding: 8px; border-radius: 4px;");
+    connect(btnCerrar, &QPushButton::clicked, &dlg, &QDialog::accept);
+    layout->addWidget(btnCerrar);
+
+    dlg.exec();
+}
+
+void PanelAdmin::on_btnCargarLZW_clicked() {
+    QString appDir = QCoreApplication::applicationDirPath();
+    QString rep;
+    bool ok = GestorPersistenciaEDD::cargarEstadoCompleto(appDir, grafoSedes, arbolCartelera, arbolFunciones, rep);
+    if (ok) {
+        refrescarInterfaz();
+        QMessageBox::information(this, "Restauración LZW (.edd)", rep);
+    } else {
+        QMessageBox::warning(this, "Aviso Persistencia LZW", rep);
+    }
 }

@@ -380,7 +380,7 @@ string GrafoSedes::generarDotGrafo() {
     ss << "    layout=neato;\n";
     ss << "    overlap=false;\n";
     ss << "    splines=true;\n";
-    ss << "    node [shape=circle, style=filled, fillcolor=\"#a6d8f0\", fontname=\"Arial\", fontsize=9, width=1.9, fixedsize=true];\n";
+    ss << "    node [shape=circle, style=filled, fillcolor=\"#a6d8f0\", fontname=\"Arial\", fontsize=10, margin=\"0.2,0.1\"];\n";
     ss << "    edge [color=\"#333333\", fontname=\"Arial\", fontsize=10, penwidth=1.3];\n\n";
 
     // Vértices (Nodos de Sedes)

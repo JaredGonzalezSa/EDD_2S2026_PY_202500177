@@ -41,7 +41,9 @@ SOURCES += \
     Modelos/transaccion.cpp \
     Estructuras/arbolmerkle.cpp \
     Estructuras/bloque.cpp \
-    Estructuras/blockchain.cpp
+    Estructuras/blockchain.cpp \
+    Estructuras/compresorlzw.cpp \
+    Modelos/gestorpersistenciaedd.cpp
 
 HEADERS += \
     ../Vistas/paneladmin.h \
@@ -77,7 +79,9 @@ HEADERS += \
     Modelos/transaccion.h \
     Estructuras/arbolmerkle.h \
     Estructuras/bloque.h \
-    Estructuras/blockchain.h
+    Estructuras/blockchain.h \
+    Estructuras/compresorlzw.h \
+    Modelos/gestorpersistenciaedd.h
 
 FORMS += \
     ../Vistas/paneladmin.ui \

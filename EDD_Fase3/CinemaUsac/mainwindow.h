@@ -35,5 +35,8 @@ private:
     PanelLogin *vistaLogin;
     PanelAdmin *vistaAdmin;
     PanelCliente *vistaCliente;
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
 };
 #endif // MAINWINDOW_H
