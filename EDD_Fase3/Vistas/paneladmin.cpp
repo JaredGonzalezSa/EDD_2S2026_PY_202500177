@@ -44,7 +44,7 @@ PanelAdmin::PanelAdmin(QWidget *parent) :
     // ---> Carga automática de Clientes y Reservas si existen <---
     QString rutaClientes = QCoreApplication::applicationDirPath() + "/clientes.json";
     if (QFile::exists(rutaClientes)) {
-        GestorJSON::cargarClientesYReservas(rutaClientes, arbolClientes, tablaReservas);
+        GestorJSON::cargarClientesYReservas(rutaClientes, arbolClientes, tablaReservas, blockchain);
     }
 
     // ---> Carga automática de Persistencia LZW (.edd) si existen en el directorio <---
@@ -126,10 +126,17 @@ void PanelAdmin::on_btnCargaMasiva_clicked() {
 void PanelAdmin::on_btnCargaMasivaClientes_clicked() {
     QString rutaArchivo = QFileDialog::getOpenFileName(this, "Seleccionar Archivo JSON", "", "JSON Files (*.json)");
     if(!rutaArchivo.isEmpty()) {
-        bool exito = GestorJSON::cargarClientesYReservas(rutaArchivo, arbolClientes, tablaReservas);
+        bool exito = GestorJSON::cargarClientesYReservas(rutaArchivo, arbolClientes, tablaReservas, blockchain);
         
         if (exito) {
-            QMessageBox::information(this, "Éxito", "Carga masiva de Clientes y Reservas completada.");
+            QString msg = "Carga masiva de Clientes y Reservas completada exitosamente.";
+            if (blockchain != nullptr) {
+                msg += QString("\n\n• Bloques en la Blockchain: %1").arg(blockchain->getTotalBloques());
+                if (blockchain->getCantidadPendientes() > 0) {
+                    msg += QString("\n• Transacciones en cola (esperando próximo bloque): %1").arg(blockchain->getCantidadPendientes());
+                }
+            }
+            QMessageBox::information(this, "Éxito", msg);
         } else {
             QMessageBox::critical(this, "Error", "El archivo seleccionado no tiene el formato correcto o no contiene clientes.");
         }

@@ -1,0 +1,136 @@
+{
+  "clientes": [
+    {
+      "id": "U001",
+      "nombre": "Carlos Ruiz",
+      "correo": "carlos.ruiz@gmail.com",
+      "telefono": "55551001",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": [
+        {
+          "codigo_reserva": "RES001",
+          "codigo_funcion": "F001",
+          "fila": 2,
+          "columna": 3,
+          "fecha_reserva": "2026-10-25"
+        },
+        {
+          "codigo_reserva": "RES002",
+          "codigo_funcion": "F001",
+          "fila": 2,
+          "columna": 4,
+          "fecha_reserva": "2026-10-25"
+        }
+      ]
+    },
+    {
+      "id": "U002",
+      "nombre": "Sofia Mendez",
+      "correo": "sofia.mendez@gmail.com",
+      "telefono": "55551002",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": [
+        {
+          "codigo_reserva": "RES003",
+          "codigo_funcion": "F002",
+          "fila": 4,
+          "columna": 5,
+          "fecha_reserva": "2026-10-25"
+        },
+        {
+          "codigo_reserva": "RES004",
+          "codigo_funcion": "F006",
+          "fila": 3,
+          "columna": 3,
+          "fecha_reserva": "2026-10-25"
+        }
+      ]
+    },
+    {
+      "id": "U003",
+      "nombre": "Diego Morales",
+      "correo": "diego.morales@gmail.com",
+      "telefono": "55551003",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": [
+        {
+          "codigo_reserva": "RES005",
+          "codigo_funcion": "F004",
+          "fila": 1,
+          "columna": 2,
+          "fecha_reserva": "2026-10-25"
+        },
+        {
+          "codigo_reserva": "RES006",
+          "codigo_funcion": "F005",
+          "fila": 2,
+          "columna": 2,
+          "fecha_reserva": "2026-10-26"
+        }
+      ]
+    },
+    {
+      "id": "U004",
+      "nombre": "Valeria Herrera",
+      "correo": "valeria.herrera@gmail.com",
+      "telefono": "55551004",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": [
+        {
+          "codigo_reserva": "RES007",
+          "codigo_funcion": "F007",
+          "fila": 3,
+          "columna": 4,
+          "fecha_reserva": "2026-10-26"
+        },
+        {
+          "codigo_reserva": "RES008",
+          "codigo_funcion": "F008",
+          "fila": 5,
+          "columna": 6,
+          "fecha_reserva": "2026-10-26"
+        }
+      ]
+    },
+    {
+      "id": "U005",
+      "nombre": "Fernando Gomez",
+      "correo": "fernando.gomez@gmail.com",
+      "telefono": "55551005",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U006",
+      "nombre": "Gabriela Santos",
+      "correo": "gabriela.santos@gmail.com",
+      "telefono": "55551006",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U007",
+      "nombre": "Alejandro Lopez",
+      "correo": "ale.lopez@gmail.com",
+      "telefono": "55551007",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U008",
+      "nombre": "Mariana Castillo",
+      "correo": "mariana.c@gmail.com",
+      "telefono": "55551008",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    }
+  ]
+}

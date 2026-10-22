@@ -1,0 +1,76 @@
+{
+  "clientes": [
+    {
+      "id": "U001",
+      "nombre": "Carlos Ruiz",
+      "correo": "carlos.ruiz@gmail.com",
+      "telefono": "55551001",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U002",
+      "nombre": "Sofia Mendez",
+      "correo": "sofia.mendez@gmail.com",
+      "telefono": "55551002",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U003",
+      "nombre": "Diego Morales",
+      "correo": "diego.morales@gmail.com",
+      "telefono": "55551003",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U004",
+      "nombre": "Valeria Herrera",
+      "correo": "valeria.herrera@gmail.com",
+      "telefono": "55551004",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U005",
+      "nombre": "Fernando Gomez",
+      "correo": "fernando.gomez@gmail.com",
+      "telefono": "55551005",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U006",
+      "nombre": "Gabriela Santos",
+      "correo": "gabriela.santos@gmail.com",
+      "telefono": "55551006",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U007",
+      "nombre": "Alejandro Lopez",
+      "correo": "ale.lopez@gmail.com",
+      "telefono": "55551007",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    },
+    {
+      "id": "U008",
+      "nombre": "Mariana Castillo",
+      "correo": "mariana.c@gmail.com",
+      "telefono": "55551008",
+      "password": "12345",
+      "tipo": "cliente",
+      "reservas": []
+    }
+  ]
+}

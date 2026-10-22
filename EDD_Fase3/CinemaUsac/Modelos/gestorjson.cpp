@@ -236,7 +236,7 @@ void GestorJSON::persistirPeliculasYFunciones(QString ruta, ArbolBST* bst, Arbol
 // ==========================================================
 // 2. CARGA MASIVA DE CLIENTES Y RESERVAS
 // ==========================================================
-bool GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash) {
+bool GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash, Blockchain* blockchain) {
     QFile archivo(ruta);
     if (!archivo.open(QIODevice::ReadOnly)) return false;
 
@@ -275,9 +275,13 @@ bool GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash
                         objRes["columna"].toInt(),
                         objRes["fecha_reserva"].toString().toStdString()
                         );
-                    hash->insertar(r); // Inserción a la Tabla Hash
 
-                    // [NUEVO] Actualizar el archivo F00X_funcion.json de la función
+                    // Inserción segura a la Tabla Hash (evita duplicados si ya existía)
+                    if (hash != nullptr && hash->buscar(r.codigo_reserva) == nullptr) {
+                        hash->insertar(r);
+                    }
+
+                    // Actualizar el archivo F00X_funcion.json de la función (evitando duplicar asientos)
                     QString rutaFunc = QCoreApplication::applicationDirPath() + "/" + QString::fromStdString(r.codigo_funcion) + "_funcion.json";
                     QFile fileFunc(rutaFunc);
                     if (fileFunc.open(QIODevice::ReadWrite)) {
@@ -287,29 +291,98 @@ bool GestorJSON::cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash
                             QJsonObject rootFunc = docFunc.object();
                             QJsonArray asientos = rootFunc["asientos_ocupados"].toArray();
                             
-                            QJsonObject nuevoAsiento;
-                            nuevoAsiento["fila"] = r.fila;
-                            nuevoAsiento["columna"] = r.columna;
-                            nuevoAsiento["codigo_reserva"] = QString::fromStdString(r.codigo_reserva);
-                            
-                            asientos.append(nuevoAsiento);
-                            rootFunc["asientos_ocupados"] = asientos;
-                            
-                            fileFunc.resize(0);
-                            fileFunc.write(QJsonDocument(rootFunc).toJson());
+                            bool yaOcupado = false;
+                            for (int k = 0; k < asientos.size(); k++) {
+                                QJsonObject aObj = asientos[k].toObject();
+                                if (aObj["fila"].toInt() == r.fila && aObj["columna"].toInt() == r.columna) {
+                                    yaOcupado = true;
+                                    break;
+                                }
+                            }
+                            if (!yaOcupado) {
+                                QJsonObject nuevoAsiento;
+                                nuevoAsiento["fila"] = r.fila;
+                                nuevoAsiento["columna"] = r.columna;
+                                nuevoAsiento["codigo_reserva"] = QString::fromStdString(r.codigo_reserva);
+                                
+                                asientos.append(nuevoAsiento);
+                                rootFunc["asientos_ocupados"] = asientos;
+                                
+                                fileFunc.resize(0);
+                                fileFunc.write(QJsonDocument(rootFunc).toJson());
+                            }
                         }
                         fileFunc.close();
                     }
 
                     // ---> ENLACE RELACIONAL: Guardamos la referencia en el cliente <---
-                    if (c.cantidad_reservas < 100) {
+                    bool yaEnCliente = false;
+                    for (int crIdx = 0; crIdx < c.cantidad_reservas; crIdx++) {
+                        if (c.codigos_reservas[crIdx] == r.codigo_reserva) {
+                            yaEnCliente = true;
+                            break;
+                        }
+                    }
+                    if (!yaEnCliente && c.cantidad_reservas < 100) {
                         c.codigos_reservas[c.cantidad_reservas] = r.codigo_reserva;
                         c.cantidad_reservas++;
                     }
+
+                    // ---> INTEGRACIÓN BLOCKCHAIN (Opción A: Verificación + Estrategia 1: Autominado cada 4) <---
+                    if (blockchain != nullptr) {
+                        Transaccion txTmp;
+                        int idxTmp = -1;
+                        string hashTmp = "";
+                        string codTx = "TX-" + r.codigo_reserva;
+
+                        // Comprobar que NO exista ya en la Blockchain (ni en bloques minados ni en cola pendiente)
+                        if (!blockchain->buscarTransaccion(r.codigo_reserva, txTmp, idxTmp, hashTmp) &&
+                            !blockchain->buscarTransaccion(codTx, txTmp, idxTmp, hashTmp)) {
+                            
+                            Transaccion nuevaTx(
+                                codTx,
+                                r.codigo_reserva,
+                                c.id,
+                                r.codigo_funcion,
+                                r.fila,
+                                r.columna,
+                                45.0,
+                                "Tarjeta",
+                                r.fecha_reserva
+                            );
+                            blockchain->encolarTransaccion(nuevaTx);
+
+                            // Estrategia 1: Cada 4 transacciones se auto-mina un bloque
+                            if (blockchain->getCantidadPendientes() >= 4) {
+                                blockchain->generarNuevoBloque();
+                            }
+                        }
+                    }
                 }
             }
-            // Ahora sí, insertamos el cliente al Árbol B con sus referencias listas
-            arbolB->insertar(c);
+
+            // Insertar o actualizar cliente en el Árbol B
+            if (arbolB != nullptr) {
+                Cliente* existente = arbolB->buscar(c.id);
+                if (existente == nullptr) {
+                    arbolB->insertar(c);
+                } else {
+                    for (int crIdx = 0; crIdx < c.cantidad_reservas; crIdx++) {
+                        string codR = c.codigos_reservas[crIdx];
+                        bool tieneR = false;
+                        for (int k = 0; k < existente->cantidad_reservas; k++) {
+                            if (existente->codigos_reservas[k] == codR) {
+                                tieneR = true;
+                                break;
+                            }
+                        }
+                        if (!tieneR && existente->cantidad_reservas < 100) {
+                            existente->codigos_reservas[existente->cantidad_reservas] = codR;
+                            existente->cantidad_reservas++;
+                        }
+                    }
+                }
+            }
         }
         return true;
     }

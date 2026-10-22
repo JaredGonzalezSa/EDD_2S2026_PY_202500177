@@ -17,13 +17,14 @@
 #include "../Estructuras/tablahash.h"
 #include "../Estructuras/matrizdispersa.h"
 #include "../Estructuras/grafosedes.h"
+#include "../Estructuras/blockchain.h"
 
 class GestorJSON {
 public:
     // Cargas Masivas
     static bool cargarPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl, GrafoSedes* grafo = nullptr);
     static void persistirPeliculasYFunciones(QString ruta, ArbolBST* bst, ArbolAVL* avl, GrafoSedes* grafo = nullptr);
-    static bool cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
+    static bool cargarClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash, Blockchain* blockchain = nullptr);
     static void persistirClientesYReservas(QString ruta, ArbolB* arbolB, TablaHash* hash);
 
     // Persistencia de la Matriz Dispersa por Función

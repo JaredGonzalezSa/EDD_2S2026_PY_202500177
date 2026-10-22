@@ -1,0 +1,182 @@
+{
+  "sedes": [
+    {
+      "codigo": "S001",
+      "nombre": "CinemaUSAC Zona 10",
+      "direccion": "Zona 10, Ciudad de Guatemala",
+      "cantidad_salas": 5,
+      "telefono": "2233-1001"
+    },
+    {
+      "codigo": "S002",
+      "nombre": "CinemaUSAC Zona 16",
+      "direccion": "Zona 16, Ciudad de Guatemala",
+      "cantidad_salas": 8,
+      "telefono": "2233-1002"
+    },
+    {
+      "codigo": "S003",
+      "nombre": "CinemaUSAC Zona 4",
+      "direccion": "Zona 4, Ciudad de Guatemala",
+      "cantidad_salas": 6,
+      "telefono": "2233-1003"
+    },
+    {
+      "codigo": "S004",
+      "nombre": "CinemaUSAC Miraflores",
+      "direccion": "Zona 11, Calzada Roosevelt",
+      "cantidad_salas": 10,
+      "telefono": "2233-1004"
+    }
+  ],
+  "peliculas": [
+    {
+      "codigo": "P001",
+      "titulo": "Avatar 3: El Portador del Fuego",
+      "genero": "Ciencia Ficcion",
+      "duracion": 190,
+      "clasificacion": "B15",
+      "idioma": "Subtitulada",
+      "fecha_estreno": "2026-10-15",
+      "fecha_fin": "2026-12-15",
+      "funciones": [
+        {
+          "codigo_funcion": "F001",
+          "fecha": "2026-10-25",
+          "horario": "16:00",
+          "sede": "S001",
+          "sala": "Sala 1",
+          "filas": 8,
+          "columnas": 10,
+          "archivo_asientos": ""
+        },
+        {
+          "codigo_funcion": "F002",
+          "fecha": "2026-10-25",
+          "horario": "20:00",
+          "sede": "S002",
+          "sala": "Sala 2",
+          "filas": 10,
+          "columnas": 12,
+          "archivo_asientos": ""
+        },
+        {
+          "codigo_funcion": "F003",
+          "fecha": "2026-10-26",
+          "horario": "18:30",
+          "sede": "S004",
+          "sala": "Sala 3",
+          "filas": 8,
+          "columnas": 8,
+          "archivo_asientos": ""
+        }
+      ]
+    },
+    {
+      "codigo": "P002",
+      "titulo": "Oppenheimer",
+      "genero": "Drama Historico",
+      "duracion": 180,
+      "clasificacion": "B15",
+      "idioma": "Doblada",
+      "fecha_estreno": "2026-10-10",
+      "fecha_fin": "2026-11-30",
+      "funciones": [
+        {
+          "codigo_funcion": "F004",
+          "fecha": "2026-10-25",
+          "horario": "17:30",
+          "sede": "S001",
+          "sala": "Sala 2",
+          "filas": 8,
+          "columnas": 8,
+          "archivo_asientos": ""
+        },
+        {
+          "codigo_funcion": "F005",
+          "fecha": "2026-10-26",
+          "horario": "19:00",
+          "sede": "S003",
+          "sala": "Sala 1",
+          "filas": 6,
+          "columnas": 8,
+          "archivo_asientos": ""
+        }
+      ]
+    },
+    {
+      "codigo": "P003",
+      "titulo": "Spider-Man: Beyond The Spider-Verse",
+      "genero": "Animacion",
+      "duracion": 140,
+      "clasificacion": "A",
+      "idioma": "Doblada",
+      "fecha_estreno": "2026-10-20",
+      "fecha_fin": "2026-12-20",
+      "funciones": [
+        {
+          "codigo_funcion": "F006",
+          "fecha": "2026-10-25",
+          "horario": "15:00",
+          "sede": "S002",
+          "sala": "Sala 1",
+          "filas": 10,
+          "columnas": 10,
+          "archivo_asientos": ""
+        },
+        {
+          "codigo_funcion": "F007",
+          "fecha": "2026-10-26",
+          "horario": "17:00",
+          "sede": "S003",
+          "sala": "Sala 2",
+          "filas": 6,
+          "columnas": 8,
+          "archivo_asientos": ""
+        },
+        {
+          "codigo_funcion": "F008",
+          "fecha": "2026-10-26",
+          "horario": "20:30",
+          "sede": "S004",
+          "sala": "Sala 1",
+          "filas": 10,
+          "columnas": 10,
+          "archivo_asientos": ""
+        }
+      ]
+    },
+    {
+      "codigo": "P004",
+      "titulo": "Gladiador 2",
+      "genero": "Accion",
+      "duracion": 155,
+      "clasificacion": "B15",
+      "idioma": "Subtitulada",
+      "fecha_estreno": "2026-10-01",
+      "fecha_fin": "2026-11-15",
+      "funciones": [
+        {
+          "codigo_funcion": "F009",
+          "fecha": "2026-10-27",
+          "horario": "18:00",
+          "sede": "S001",
+          "sala": "Sala 3",
+          "filas": 8,
+          "columnas": 10,
+          "archivo_asientos": ""
+        },
+        {
+          "codigo_funcion": "F010",
+          "fecha": "2026-10-27",
+          "horario": "21:00",
+          "sede": "S002",
+          "sala": "Sala 4",
+          "filas": 8,
+          "columnas": 10,
+          "archivo_asientos": ""
+        }
+      ]
+    }
+  ]
+}
